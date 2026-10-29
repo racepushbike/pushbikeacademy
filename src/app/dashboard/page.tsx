@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -40,6 +41,7 @@ async function DashboardContent() {
     : { data: [] };
 
   const roles = new Map(memberships?.map((membership) => [membership.community_id, membership.role]));
+  await connection();
 
   return (
     <main className="min-h-screen px-5 py-8 sm:px-8">

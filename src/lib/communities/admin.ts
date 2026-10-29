@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getTrialState, type CommunityStatus } from "@/lib/trial";
 
@@ -27,6 +28,7 @@ export async function requireCommunityAdmin(communityId: string) {
 
   if (!community || !membership) notFound();
 
+  await connection();
   const trialState = getTrialState(
     community.status as CommunityStatus,
     community.trial_ends_at,

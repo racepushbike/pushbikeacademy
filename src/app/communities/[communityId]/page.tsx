@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -50,6 +51,7 @@ async function CommunityContent({
   const isAdmin = memberships.some((membership) => membership.role === "admin");
   const roles = memberships.map((membership) => membership.role).join(", ");
 
+  await connection();
   const trialState = getTrialState(community.status as CommunityStatus, community.trial_ends_at);
 
   return (
