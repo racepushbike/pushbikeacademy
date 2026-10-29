@@ -28,6 +28,7 @@ async function CommunityContent({
 }: {
   params: Promise<{ communityId: string }>;
 }) {
+  await connection();
   const { communityId } = await params;
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getClaims();
@@ -51,7 +52,6 @@ async function CommunityContent({
   const isAdmin = memberships.some((membership) => membership.role === "admin");
   const roles = memberships.map((membership) => membership.role).join(", ");
 
-  await connection();
   const trialState = getTrialState(community.status as CommunityStatus, community.trial_ends_at);
 
   return (

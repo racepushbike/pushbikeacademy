@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getTrialState, type CommunityStatus } from "@/lib/trial";
 
 export async function requireCommunityAdmin(communityId: string) {
+  await connection();
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getClaims();
   const userId = authData?.claims.sub;
@@ -28,7 +29,6 @@ export async function requireCommunityAdmin(communityId: string) {
 
   if (!community || !membership) notFound();
 
-  await connection();
   const trialState = getTrialState(
     community.status as CommunityStatus,
     community.trial_ends_at,

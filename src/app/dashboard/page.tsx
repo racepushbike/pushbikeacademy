@@ -20,6 +20,7 @@ export default function DashboardPage() {
 }
 
 async function DashboardContent() {
+  await connection();
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getClaims();
   const userId = authData?.claims.sub;
@@ -41,8 +42,6 @@ async function DashboardContent() {
     : { data: [] };
 
   const roles = new Map(memberships?.map((membership) => [membership.community_id, membership.role]));
-  await connection();
-
   return (
     <main className="min-h-screen px-5 py-8 sm:px-8">
       <div className="mx-auto max-w-5xl">
