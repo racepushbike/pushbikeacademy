@@ -84,7 +84,7 @@ create table indicators (
 create index on indicators (community_id);
 create index on indicators (skill_id);
 
--- PESERTA, KELAS, ABSENSI ---------------------------------------------------
+-- RIDER, KELAS, ABSENSI -----------------------------------------------------
 create table students (
   id uuid primary key default gen_random_uuid(),
   community_id uuid not null references communities (id) on delete cascade,

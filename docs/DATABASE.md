@@ -8,7 +8,7 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 1. **Multi-tenant satu database.** Setiap tabel data klub punya kolom `community_id` (NOT NULL). Kolom ini sengaja diulang di tabel anak (absensi, nilai, dll.) agar aturan RLS sederhana dan cepat, tanpa join berantai.
 2. **Template bawaan:** `levels`, `skills`, `indicators`, `exercises` boleh `community_id = NULL`. Artinya template platform, hanya Super Admin yang boleh mengubah. Klub memakai template dengan **menyalin** isinya ke komunitasnya (salinan punya `community_id` sendiri).
 3. **Konsistensi tenant:** baris anak harus satu `community_id` dengan induknya (misal `indicators.community_id` = `skills.community_id`). `students.parent_user_id` juga harus anggota berperan `parent` pada komunitas yang sama. Dijaga lewat trigger atau pengecekan di fungsi yang menyalin/membuat data. Wajib ada tes untuk ini.
-4. **Tanpa hapus permanen untuk peserta:** pakai `students.is_active = false`.
+4. **Tanpa hapus permanen untuk Rider:** pakai `students.is_active = false`.
 5. Semua tabel memakai UUID.
 
 ## Tabel
@@ -28,14 +28,16 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | `skills` | Skill di dalam level | |
 | `indicators` | Indikator di dalam skill: `type`, `unit`, `direction`, `target`, `config` | Lihat kamus di bawah |
 
-### Peserta, kelas, absensi
+### Rider, kelas, absensi
 | Tabel | Isi |
 |---|---|
-| `students` | Anak: `name`, `birth_date`, `parent_user_id`, `current_level_id`, `racepushbike_rider_id`, `is_active` |
+| `students` | Rider (anak): `name`, `birth_date`, `parent_user_id`, `current_level_id`, `racepushbike_rider_id`, `is_active` |
 | `classes` | Kelas: `coach_user_id`, `name`, `schedule`, `location`, `capacity` |
-| `enrollments` | Peserta terdaftar di kelas (unik per anak dan kelas) |
+| `enrollments` | Rider terdaftar di kelas (unik per anak dan kelas) |
 | `sessions` | Pertemuan kelas pada tanggal tertentu (unik per kelas dan tanggal) |
 | `attendances` | Absensi per pertemuan per anak (unik per pertemuan dan anak) |
+
+Catatan: `memberships` mengatur keanggotaan akun dan perannya di komunitas (`admin`, `coach`, atau `parent`). Skema saat ini belum punya status member/non-member untuk Rider. `students.is_active` hanya menandai Rider aktif atau nonaktif.
 
 ### Iuran
 | Tabel | Isi |

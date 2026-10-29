@@ -11,7 +11,7 @@ export default function Home() {
           Akademi pushbike dalam satu tempat.
         </h1>
         <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground">
-          Kelola komunitas, tim pelatih, peserta, dan perkembangan akademi.
+          Kelola komunitas, tim pelatih, Rider, dan perkembangan akademi.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Link className="inline-flex h-12 items-center justify-center rounded-xl bg-primary px-6 font-medium text-primary-foreground transition hover:bg-primary/85" href="/register">

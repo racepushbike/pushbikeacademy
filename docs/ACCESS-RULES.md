@@ -44,8 +44,8 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 | `exercise_recommendations` | R C U D | R C U D | R C U D (anak di kelasnya; U dan D hanya miliknya) | R (anaknya) |
 
 ## Aturan khusus
-- **Orang tua** tidak pernah melihat data anak lain, daftar peserta komunitas, tagihan anak lain, atau catatan dengan `visible_to_parent = false`.
-- Data peserta tidak dihapus permanen. Admin dan Super Admin menonaktifkan peserta dengan `is_active = false`.
+- **Orang tua** tidak pernah melihat data anak lain, daftar Rider komunitas, tagihan anak lain, atau catatan dengan `visible_to_parent = false`.
+- Data Rider tidak dihapus permanen. Admin dan Super Admin menonaktifkan Rider dengan `is_active = false`.
 - **Orang tua tidak boleh mengubah** apa pun selain profilnya sendiri (MVP).
 - `students.parent_user_id` hanya boleh menunjuk akun dengan peran `parent` pada komunitas yang sama.
 - **Coach** hanya mengakses anak yang terdaftar di kelas yang dia ampu. (Asumsi, lihat bagian konfirmasi.)

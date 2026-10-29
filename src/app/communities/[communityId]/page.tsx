@@ -95,19 +95,19 @@ async function CommunityContent({
           <div className="mt-10 rounded-2xl border border-border bg-card p-6 sm:p-8">
             <h2 className="text-lg font-semibold">Operasional akademi</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Kelola peserta, kelas, dan absensi komunitas.
+              Kelola Rider, kelas, dan absensi komunitas.
             </p>
             {isStaff && (
               <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {isAdmin && (
                   <>
                     <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/students`}>
-                      <span className="block font-medium">Peserta</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">Tambah, ubah, dan nonaktifkan peserta.</span>
+                      <span className="block font-medium">Rider</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">Tambah, ubah, dan nonaktifkan Rider.</span>
                     </Link>
                     <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/classes`}>
                       <span className="block font-medium">Kelas</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">Atur jadwal, pelatih, dan daftar peserta kelas.</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">Atur jadwal, pelatih, dan daftar Rider kelas.</span>
                     </Link>
                   </>
                 )}

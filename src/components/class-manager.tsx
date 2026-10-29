@@ -215,7 +215,7 @@ function ClassRoster({ communityId, classId, students, enrolledStudentIds, canWr
           .eq("student_id", studentId);
 
       if (result.error) {
-        setErrorMessage("Pendaftaran peserta ke kelas belum berhasil. Coba lagi.");
+        setErrorMessage("Pendaftaran Rider ke kelas belum berhasil. Coba lagi.");
         return;
       }
 
@@ -240,7 +240,7 @@ function ClassRoster({ communityId, classId, students, enrolledStudentIds, canWr
   return (
     <details className="mt-5 border-t border-border pt-4">
       <summary className="cursor-pointer text-sm font-medium">
-        Peserta kelas ({selectedIds.size})
+        Rider kelas ({selectedIds.size})
       </summary>
       {students.length > 0 ? (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -261,7 +261,7 @@ function ClassRoster({ communityId, classId, students, enrolledStudentIds, canWr
           })}
         </div>
       ) : (
-        <p className="mt-3 text-sm text-muted-foreground">Tambahkan peserta terlebih dahulu untuk mengisi kelas.</p>
+        <p className="mt-3 text-sm text-muted-foreground">Tambahkan Rider terlebih dahulu untuk mengisi kelas.</p>
       )}
       {errorMessage && (
         <p aria-live="polite" className="mt-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">

@@ -1,14 +1,14 @@
 # PRD — Pushbike Academy
 
 ## Ringkasan
-Sistem web untuk mengelola akademi/klub pushbike: peserta, kelas, absensi, iuran, penilaian skill, dan progres anak yang bisa dilihat orang tua kapan saja. Satu platform dipakai banyak komunitas (multi-tenant).
+Sistem web untuk mengelola akademi/klub pushbike: Rider, kelas, absensi, iuran, penilaian skill, dan progres anak yang bisa dilihat orang tua kapan saja. Satu platform dipakai banyak komunitas (multi-tenant).
 
 ## Masalah yang diselesaikan
 Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iuran, absensi tercecer, dan perkembangan anak tidak terdokumentasi.
 
 ## Peran
 - **Super Admin** (pemilik platform): kelola komunitas, trial, template bawaan.
-- **Admin komunitas:** kelola klub, pelatih, peserta, kelas, iuran, kurikulum.
+- **Admin komunitas:** kelola klub, pelatih, Rider, kelas, iuran, kurikulum.
 - **Pelatih:** absensi, penilaian, catatan, rekomendasi latihan.
 - **Orang tua:** lihat jadwal, kehadiran, tagihan, progres, dan rekomendasi latihan anaknya. Satu akun bisa punya beberapa anak dan bergabung ke beberapa komunitas.
 
@@ -29,7 +29,7 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 - Login, komunitas, role, isolasi data antar komunitas, trial 30 hari.
 
 **Fase 2: Operasional harian**
-- Data peserta (anak dan ortu), kelas dan jadwal, pendaftaran ke kelas.
+- Data Rider (anak dan orang tua), kelas dan jadwal, pendaftaran ke kelas.
 - Absensi per pertemuan.
 - Iuran: tagihan, status lunas/belum (konfirmasi manual).
 
@@ -42,10 +42,10 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 
 **Ditunda (setelah MVP)**
 - Pembayaran otomatis, notifikasi WhatsApp otomatis (MVP: tombol yang membuka WhatsApp dengan pesan siap kirim), pengumuman, inventori.
-- Koneksi ke RacePushbike.com (rider ID, hasil lomba, daftar race). Kolom `racepushbike_rider_id` di data peserta disiapkan dari awal.
+- Koneksi ke RacePushbike.com (rider ID, hasil lomba, daftar race). Kolom `racepushbike_rider_id` di data Rider disiapkan dari awal.
 
 ## Kriteria sukses MVP
-Satu komunitas bisa: mendaftar dan mendapat trial, memasukkan peserta dan kelas, melakukan absensi, menagih iuran, menilai peserta dengan kurikulumnya sendiri, dan ortu bisa melihat progres anaknya. Tidak ada kebocoran data antar komunitas.
+Satu komunitas bisa: mendaftar dan mendapat trial, memasukkan Rider dan kelas, melakukan absensi, menagih iuran, menilai Rider dengan kurikulumnya sendiri, dan orang tua bisa melihat progres anaknya. Tidak ada kebocoran data antar komunitas.
 
 ## Asumsi yang perlu dikonfirmasi
 - Anak tidak punya login sendiri; semua akses lewat akun orang tua.

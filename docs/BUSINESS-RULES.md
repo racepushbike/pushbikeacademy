@@ -70,7 +70,7 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 ## 10. Privasi data anak
 1. Hanya simpan data yang diperlukan. Jangan menulis data pribadi ke log aplikasi.
 2. Tautan ke sistem lain (RacePushbike) hanya atas persetujuan orang tua.
-3. Data peserta tidak dihapus permanen oleh admin di MVP; gunakan `is_active = false`.
+3. Data Rider tidak dihapus permanen oleh admin di MVP; gunakan `is_active = false`.
 
 ## Asumsi yang perlu dikonfirmasi (ringkasan)
 - Cara orang tua menautkan akun ke anak (undangan/kode dari admin).

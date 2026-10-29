@@ -6,7 +6,7 @@ import { StudentManager, type ParentOption, type StudentRecord } from "@/compone
 import { requireCommunityAdmin } from "@/lib/communities/admin";
 
 export const metadata: Metadata = {
-  title: "Peserta | Pushbike Academy",
+  title: "Rider | Pushbike Academy",
 };
 
 export default function StudentsPage({
@@ -15,7 +15,7 @@ export default function StudentsPage({
   params: Promise<{ communityId: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat peserta…</p></main>}>
+    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat Rider…</p></main>}>
       <StudentsContent params={params} />
     </Suspense>
   );
@@ -67,7 +67,7 @@ async function StudentsContent({
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-sm font-semibold text-primary">Operasional komunitas</p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Peserta</h1>
+              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Rider</h1>
             </div>
             <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>
               Kembali ke komunitas
@@ -77,13 +77,13 @@ async function StudentsContent({
 
         {!canWrite && (
           <p className="mt-6 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
-            Komunitas dalam mode baca saja. Data peserta tetap bisa dilihat.
+            Komunitas dalam mode baca saja. Data Rider tetap bisa dilihat.
           </p>
         )}
 
         {loadError ? (
           <p className="mt-8 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            Data peserta belum dapat dimuat. Coba muat ulang halaman.
+            Data Rider belum dapat dimuat. Coba muat ulang halaman.
           </p>
         ) : (
           <section className="mt-8 space-y-6">

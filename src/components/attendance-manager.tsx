@@ -129,9 +129,9 @@ export function AttendanceManager({
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Daftar peserta</h2>
+          <h2 className="text-lg font-semibold">Daftar Rider</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {markedCount} dari {students.length} peserta sudah dicatat. Yang kosong belum dicatat.
+            {markedCount} dari {students.length} Rider sudah dicatat. Yang kosong belum dicatat.
           </p>
         </div>
         <button
@@ -171,8 +171,8 @@ export function AttendanceManager({
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
-          <p className="font-medium">Belum ada peserta di kelas ini</p>
-          <p className="mt-1 text-sm text-muted-foreground">Admin perlu mendaftarkan peserta ke kelas terlebih dahulu.</p>
+          <p className="font-medium">Belum ada Rider di kelas ini</p>
+          <p className="mt-1 text-sm text-muted-foreground">Admin perlu mendaftarkan Rider ke kelas terlebih dahulu.</p>
         </div>
       )}
 

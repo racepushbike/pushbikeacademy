@@ -72,7 +72,7 @@ function StudentForm({
           .insert({ ...values, community_id: communityId });
 
       if (result.error) {
-        setErrorMessage("Data peserta belum berhasil disimpan. Periksa nama dan akun orang tua.");
+        setErrorMessage("Data Rider belum berhasil disimpan. Periksa nama dan akun orang tua.");
         return;
       }
 
@@ -89,10 +89,10 @@ function StudentForm({
 
   return (
     <form className="rounded-2xl border border-border bg-card p-5 sm:p-6" onSubmit={handleSubmit}>
-      <h2 className="font-semibold">{isEditing ? "Ubah data peserta" : "Tambah peserta"}</h2>
+      <h2 className="font-semibold">{isEditing ? "Ubah data Rider" : "Tambah Rider"}</h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="block space-y-2 text-sm font-medium">
-          Nama peserta
+          Nama Rider
           <input
             autoComplete="off"
             className="h-11 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
@@ -149,7 +149,7 @@ function StudentForm({
           disabled={!canWrite || isSubmitting}
           type="submit"
         >
-          {isSubmitting ? "Menyimpan…" : isEditing ? "Simpan perubahan" : "Tambah peserta"}
+          {isSubmitting ? "Menyimpan…" : isEditing ? "Simpan perubahan" : "Tambah Rider"}
         </button>
         {onCancel && (
           <button
@@ -174,7 +174,7 @@ export function StudentManager({ communityId, students, parents, canWrite }: Stu
 
   async function setActive(student: StudentRecord) {
     const nextActiveState = !student.is_active;
-    if (student.is_active && !window.confirm("Nonaktifkan peserta? Data dan riwayatnya tetap tersimpan.")) return;
+    if (student.is_active && !window.confirm("Nonaktifkan Rider? Data dan riwayatnya tetap tersimpan.")) return;
 
     setErrorMessage("");
     setIsUpdatingId(student.id);
@@ -186,7 +186,7 @@ export function StudentManager({ communityId, students, parents, canWrite }: Stu
         .eq("id", student.id);
 
       if (error) {
-        setErrorMessage("Status peserta belum berhasil diubah. Coba lagi.");
+        setErrorMessage("Status Rider belum berhasil diubah. Coba lagi.");
         return;
       }
 
@@ -212,8 +212,8 @@ export function StudentManager({ communityId, students, parents, canWrite }: Stu
       <section aria-labelledby="student-list-heading">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold" id="student-list-heading">Daftar peserta</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{students.length} peserta</p>
+            <h2 className="text-lg font-semibold" id="student-list-heading">Daftar Rider</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{students.length} Rider</p>
           </div>
         </div>
 
@@ -282,8 +282,8 @@ export function StudentManager({ communityId, students, parents, canWrite }: Stu
           </div>
         ) : (
           <div className="mt-4 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
-            <p className="font-medium">Belum ada peserta</p>
-            <p className="mt-1 text-sm text-muted-foreground">Tambahkan peserta pertama melalui formulir di atas.</p>
+            <p className="font-medium">Belum ada Rider</p>
+            <p className="mt-1 text-sm text-muted-foreground">Tambahkan Rider pertama melalui formulir di atas.</p>
           </div>
         )}
       </section>
