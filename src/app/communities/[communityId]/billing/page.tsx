@@ -1,0 +1,137 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { InvoiceManager, type InvoiceRecord, type InvoiceStatus, type InvoiceStudentOption } from "@/components/invoice-manager";
+import { requireCommunityBillingAccess } from "@/lib/communities/billing";
+
+export const metadata: Metadata = {
+  title: "Iuran | Pushbike Academy",
+};
+
+export default function BillingPage({
+  params,
+}: {
+  params: Promise<{ communityId: string }>;
+}) {
+  return (
+    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat tagihan…</p></main>}>
+      <BillingContent params={params} />
+    </Suspense>
+  );
+}
+
+async function BillingContent({
+  params,
+}: {
+  params: Promise<{ communityId: string }>;
+}) {
+  const { communityId } = await params;
+  const { supabase, community, isAdmin, canWrite } = await requireCommunityBillingAccess(communityId);
+  const { data: invoiceRows, error: invoicesError } = await supabase
+    .from("invoices")
+    .select("id, student_id, title, amount, due_date, status, paid_at, created_at")
+    .eq("community_id", communityId)
+    .order("created_at", { ascending: false });
+
+  const invoiceStudentIds = [...new Set(invoiceRows?.map((invoice) => invoice.student_id) ?? [])];
+  const [
+    { data: invoiceStudents, error: invoiceStudentsError },
+    { data: activeStudents, error: activeStudentsError },
+  ] = await Promise.all([
+    invoiceStudentIds.length > 0
+      ? supabase
+        .from("students")
+        .select("id, name, is_active, parent_user_id")
+        .eq("community_id", communityId)
+        .in("id", invoiceStudentIds)
+      : Promise.resolve({ data: [], error: null }),
+    isAdmin
+      ? supabase
+        .from("students")
+        .select("id, name, is_active")
+        .eq("community_id", communityId)
+        .eq("is_active", true)
+        .order("name")
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  const parentIds = [...new Set(
+    (invoiceStudents ?? [])
+      .map((student) => student.parent_user_id)
+      .filter((parentId): parentId is string => Boolean(parentId)),
+  )];
+  const { data: parentProfiles, error: parentProfilesError } = isAdmin && parentIds.length > 0
+    ? await supabase
+      .from("profiles")
+      .select("id, phone")
+      .in("id", parentIds)
+    : { data: [], error: null };
+
+  const loadError = invoicesError || invoiceStudentsError || activeStudentsError || parentProfilesError;
+  const studentById = new Map((invoiceStudents ?? []).map((student) => [student.id, student]));
+  const parentPhoneById = new Map((parentProfiles ?? []).map((profile) => [profile.id, profile.phone]));
+  const students: InvoiceStudentOption[] = (activeStudents ?? []).map((student) => ({
+    id: student.id,
+    name: student.name,
+  }));
+  const invoices: InvoiceRecord[] = (invoiceRows ?? []).map((invoice) => ({
+    id: invoice.id,
+    studentId: invoice.student_id,
+    studentName: studentById.get(invoice.student_id)?.name ?? "Rider",
+    studentIsActive: studentById.get(invoice.student_id)?.is_active ?? false,
+    parentPhone: parentPhoneById.get(studentById.get(invoice.student_id)?.parent_user_id ?? "") ?? null,
+    title: invoice.title,
+    amount: Number(invoice.amount),
+    dueDate: invoice.due_date,
+    status: invoice.status as InvoiceStatus,
+    paidAt: invoice.paid_at,
+  }));
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+  return (
+    <main className="min-h-screen px-5 py-8 sm:px-8">
+      <div className="mx-auto max-w-5xl">
+        <header className="border-b border-border pb-6">
+          <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
+            {community.name}
+          </Link>
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-primary">Operasional komunitas</p>
+              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Iuran</h1>
+            </div>
+            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>
+              Kembali ke komunitas
+            </Link>
+          </div>
+        </header>
+
+        {!canWrite && isAdmin && (
+          <p className="mt-6 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+            Komunitas dalam mode baca saja. Riwayat tagihan tetap bisa dilihat.
+          </p>
+        )}
+
+        {loadError ? (
+          <p className="mt-8 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            Data iuran belum dapat dimuat. Coba muat ulang halaman.
+          </p>
+        ) : (
+          <InvoiceManager
+            canWrite={canWrite}
+            communityId={communityId}
+            invoices={invoices}
+            isAdmin={isAdmin}
+            students={students}
+            today={today}
+          />
+        )}
+      </div>
+    </main>
+  );
+}

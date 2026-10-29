@@ -51,6 +51,7 @@ async function CommunityContent({
   if (!community || !memberships?.length) notFound();
   const isAdmin = memberships.some((membership) => membership.role === "admin");
   const isStaff = memberships.some((membership) => membership.role === "admin" || membership.role === "coach");
+  const canViewBilling = memberships.some((membership) => membership.role === "admin" || membership.role === "parent");
   const roles = memberships.map((membership) => membership.role).join(", ");
 
   const trialState = getTrialState(community.status as CommunityStatus, community.trial_ends_at);
@@ -95,9 +96,9 @@ async function CommunityContent({
           <div className="mt-10 rounded-2xl border border-border bg-card p-6 sm:p-8">
             <h2 className="text-lg font-semibold">Operasional akademi</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Kelola Rider, kelas, dan absensi komunitas.
+              Akses akademi dan iuran komunitas sesuai peran Anda.
             </p>
-            {isStaff && (
+            {(isStaff || canViewBilling) && (
               <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {isAdmin && (
                   <>
@@ -111,10 +112,20 @@ async function CommunityContent({
                     </Link>
                   </>
                 )}
-                <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/attendance`}>
-                  <span className="block font-medium">Absensi</span>
-                  <span className="mt-1 block text-sm text-muted-foreground">Catat kehadiran per kelas dan tanggal.</span>
-                </Link>
+                {isStaff && (
+                  <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/attendance`}>
+                    <span className="block font-medium">Absensi</span>
+                    <span className="mt-1 block text-sm text-muted-foreground">Catat kehadiran per kelas dan tanggal.</span>
+                  </Link>
+                )}
+                {canViewBilling && (
+                  <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/billing`}>
+                    <span className="block font-medium">Iuran</span>
+                    <span className="mt-1 block text-sm text-muted-foreground">
+                      {isAdmin ? "Buat tagihan dan catat pembayaran." : "Lihat tagihan Rider Anda."}
+                    </span>
+                  </Link>
+                )}
               </div>
             )}
             <p className="mt-6 text-xs text-muted-foreground">
