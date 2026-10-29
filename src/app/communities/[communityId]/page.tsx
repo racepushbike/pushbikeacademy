@@ -1,0 +1,105 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { notFound, redirect } from "next/navigation";
+import { signOut } from "@/app/actions/auth";
+import { createClient } from "@/lib/supabase/server";
+import { getTrialState, type CommunityStatus } from "@/lib/trial";
+
+export const metadata: Metadata = {
+  title: "Komunitas | Pushbike Academy",
+};
+
+export default function CommunityPage({
+  params,
+}: {
+  params: Promise<{ communityId: string }>;
+}) {
+  return (
+    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat komunitas…</p></main>}>
+      <CommunityContent params={params} />
+    </Suspense>
+  );
+}
+
+async function CommunityContent({
+  params,
+}: {
+  params: Promise<{ communityId: string }>;
+}) {
+  const { communityId } = await params;
+  const supabase = await createClient();
+  const { data: authData } = await supabase.auth.getClaims();
+  const userId = authData?.claims.sub;
+  if (!userId) redirect("/login");
+
+  const [{ data: community }, { data: membership }] = await Promise.all([
+    supabase
+      .from("communities")
+      .select("id, name, slug, status, trial_started_at, trial_ends_at")
+      .eq("id", communityId)
+      .maybeSingle(),
+    supabase
+      .from("memberships")
+      .select("role")
+      .eq("community_id", communityId)
+      .eq("user_id", userId)
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  if (!community || !membership) notFound();
+
+  const trialState = getTrialState(community.status as CommunityStatus, community.trial_ends_at);
+
+  return (
+    <main className="min-h-screen px-5 py-8 sm:px-8">
+      <div className="mx-auto max-w-5xl">
+        <header className="flex items-center justify-between gap-4 border-b border-border pb-6">
+          <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href="/">
+            Pushbike Academy
+          </Link>
+          <div className="flex items-center gap-2">
+            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/dashboard">
+              Komunitas
+            </Link>
+            <form action={signOut}>
+              <button className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" type="submit">
+                Keluar
+              </button>
+            </form>
+          </div>
+        </header>
+
+        <section className="py-10 sm:py-14">
+          <p className="text-sm font-semibold text-primary">/{community.slug}</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{community.name}</h1>
+          <div className="mt-4 flex flex-wrap gap-2 text-sm">
+            <span className="rounded-full bg-muted px-3 py-1.5 font-medium capitalize text-muted-foreground">
+              Peran: {membership.role}
+            </span>
+            <span className="rounded-full bg-muted px-3 py-1.5 font-medium text-muted-foreground">
+              {trialState.label}
+            </span>
+          </div>
+
+          {trialState.isReadOnly && (
+            <p className="mt-8 rounded-2xl border border-amber-300/60 bg-amber-50 p-5 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+              Komunitas ini dalam mode baca saja. Data tetap tersimpan, tetapi perubahan tidak dapat dilakukan.
+            </p>
+          )}
+
+          <div className="mt-10 rounded-2xl border border-border bg-card p-6 sm:p-8">
+            <h2 className="text-lg font-semibold">Fondasi komunitas siap</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+              Login, peran, isolasi data, dan masa trial sudah terhubung. Fitur operasional akademi akan ditambahkan pada fase berikutnya.
+            </p>
+            <p className="mt-6 text-xs text-muted-foreground">
+              Trial dimulai {new Date(community.trial_started_at).toLocaleDateString("id-ID")}.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

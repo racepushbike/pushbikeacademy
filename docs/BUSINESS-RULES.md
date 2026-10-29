@@ -1,0 +1,80 @@
+# BUSINESS-RULES.md — Aturan Bisnis
+
+Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian bertanda **(asumsi)** perlu dikonfirmasi pemilik produk.
+
+## 1. Komunitas, trial, dan langganan
+1. Komunitas baru dibuat dengan `status = trial`, `trial_started_at = sekarang`, `trial_ends_at = +30 hari`.
+2. Pembuat komunitas otomatis menjadi `admin` komunitas itu.
+3. Setelah `trial_ends_at` lewat dan belum berlangganan, status menjadi `expired`: **mode baca-saja**. Data tidak dihapus.
+4. Super Admin dapat: memperpanjang trial, mengubah status ke `active` (setelah konfirmasi pembayaran manual), atau `suspended`.
+5. `active` tidak punya batas waktu di MVP (pembayaran langganan otomatis ditunda).
+6. Pengingat trial H-7, H-3, H-1 kepada admin komunitas: ditunda setelah MVP. Sementara itu, tampilkan **banner sisa hari trial** di aplikasi.
+7. Perpanjangan dari `expired` ke `trial` atau `active` memulihkan akses tulis seketika.
+
+## 2. Peran dan keanggotaan
+1. Satu akun boleh punya peran berbeda di komunitas berbeda, dan lebih dari satu peran di satu komunitas (misal coach sekaligus parent).
+2. Orang tua dapat memiliki beberapa anak dan bergabung ke beberapa komunitas.
+3. Anak tidak punya akun login; semua akses lewat akun orang tua.
+4. Anak dapat dibuat admin sebelum orang tuanya punya akun (`parent_user_id` kosong), lalu ditautkan ketika orang tua mendaftar dan diterima admin. **(asumsi: tautan lewat undangan/kode dari admin)**
+
+## 3. Kurikulum
+1. Struktur: Level → Skill → Indikator. Semua diatur admin komunitas.
+2. **Template bawaan** dikelola Super Admin. Saat klub memilih template, sistem **menyalin** level, skill, dan indikatornya ke komunitas itu. Perubahan template sesudahnya tidak memengaruhi salinan klub.
+3. Admin dapat menduplikasi level, skill, atau indikator untuk mempercepat penyusunan.
+4. **Penguncian:** jika sebuah indikator sudah punya hasil penilaian, kolom `type`, `unit`, dan `direction` **tidak boleh diubah** (ubah nama dan target masih boleh, dengan peringatan bahwa status lama akan dihitung ulang). Untuk perubahan besar, buat indikator baru dan arsipkan yang lama.
+5. Indikator yang sudah punya hasil tidak boleh dihapus permanen (hanya diarsipkan). **(asumsi: perlu kolom arsip di migrasi berikutnya)**
+
+## 4. Indikator dan penilaian
+1. Tipe: `score`, `checklist`, `rubric`, `measured` (lihat `DATABASE.md`).
+2. **Arah bagus** ditentukan `indicators.direction`, bukan satuannya. Contoh: sprint jarak dan push di roller (waktu) sama-sama `higher_better`.
+3. Nilai terbaru suatu indikator = hasil dengan `assessed_at` paling baru untuk anak itu.
+4. **Status indikator** (dihitung, tidak disimpan):
+   - **Tercapai:** nilai terbaru memenuhi target. `higher_better`: nilai ≥ target. `lower_better`: nilai ≤ target. Checklist: nilai 1. Rubrik: nomor tahap ≥ target.
+   - **Hampir:** belum tercapai tapi sudah mencapai ≥ 80% dari target (`higher_better`) atau ≤ 125% dari target (`lower_better`). **(asumsi: ambang 80% bisa diatur per komunitas nanti)**
+   - **Belum:** sisanya, termasuk belum pernah dinilai.
+5. **Rekor pribadi (PR):** nilai terbaik anak per indikator mengikuti arahnya (nilai tertinggi untuk `higher_better`, terendah untuk `lower_better`). Saat nilai baru memecahkan rekor, tampilkan penanda "Rekor baru!".
+6. Koreksi: pelatih dapat mengubah atau menghapus penilaian yang dia buat; admin dapat mengubah semua. Perubahan memengaruhi perhitungan status dan rekor.
+7. Satu pertemuan boleh menghasilkan beberapa nilai untuk indikator yang sama (misal beberapa percobaan sprint); semuanya disimpan, dan yang terbaru jadi nilai terbaru.
+
+## 5. Level anak
+1. `students.current_level_id` adalah level anak saat ini.
+2. **Progres menuju level berikutnya** = jumlah indikator **tercapai** di level saat ini ÷ jumlah semua indikator di level itu.
+3. `pass_rule` default `all_indicators`: semua indikator harus tercapai. Aturan lain (misal persentase minimal, atau kehadiran minimal) menyusul sebagai opsi.
+4. **Kenaikan level tidak otomatis.** Sistem hanya menampilkan "memenuhi syarat naik level"; pelatih atau admin yang mengonfirmasi, lalu `current_level_id` berpindah ke level dengan `sort_order` berikutnya. **(asumsi)**
+5. Setelah naik level, indikator level sebelumnya tetap tersimpan sebagai riwayat.
+
+## 6. Absensi
+1. Pelatih membuat/membuka pertemuan (`sessions`) untuk kelasnya pada suatu tanggal, lalu menandai tiap anak: `present`, `excused`, `sick`, `absent`.
+2. Anak yang belum ditandai dianggap **belum dicatat**, bukan alpa.
+3. **Persentase kehadiran** = `present` ÷ (semua pertemuan yang tercatat untuk anak itu). Izin dan sakit tidak dihitung hadir. **(asumsi: izin/sakit tetap dihitung sebagai pertemuan)**
+
+## 7. Iuran
+1. Admin membuat tagihan per anak (judul, jumlah dalam rupiah, jatuh tempo).
+2. Status: `unpaid`, `paid`, `void`. Admin mengubah ke `paid` setelah konfirmasi manual dan `paid_at` diisi.
+3. **Terlambat** = `unpaid` dan `due_date` sudah lewat (dihitung).
+4. Orang tua hanya melihat tagihan anaknya. Pengingat lewat WhatsApp: MVP berupa tombol yang membuka WhatsApp dengan pesan siap kirim (belum otomatis).
+
+## 8. Catatan pelatih dan rekomendasi latihan
+1. Catatan pelatih punya penanda `visible_to_parent`. Default **terlihat**; pelatih dapat menyembunyikannya (catatan internal).
+2. **Rekomendasi latihan di rumah** adalah satu arah dari pelatih ke orang tua. Tidak ada pelacakan, centang selesai, atau unggah video.
+3. Rekomendasi dapat berasal dari pustaka (`exercises`) atau teks bebas, boleh ditautkan ke indikator.
+4. Pustaka dapat difilter berdasarkan usia anak (dari `birth_date`) memakai `min_age` dan `max_age`.
+5. Di bagian rekomendasi, selalu tampilkan catatan keamanan tetap: latihan sebaiknya didampingi orang tua dan disesuaikan dengan kondisi anak.
+
+## 9. Tampilan progres orang tua
+1. Real-time: nilai yang baru dimasukkan langsung terlihat.
+2. Urutan: status level, daftar skill (status mini), grafik tren per indikator dengan garis target, rekor dan riwayat.
+3. Grafik menyesuaikan tipe: garis untuk angka (`score`, `measured`), tahapan untuk `rubric`, centang untuk `checklist`.
+4. **Rapor PDF** dibuat dari data saat ini (atau rentang tanggal pilihan), tanpa alur persetujuan.
+
+## 10. Privasi data anak
+1. Hanya simpan data yang diperlukan. Jangan menulis data pribadi ke log aplikasi.
+2. Tautan ke sistem lain (RacePushbike) hanya atas persetujuan orang tua.
+3. Data peserta tidak dihapus permanen oleh admin di MVP; gunakan `is_active = false`.
+
+## Asumsi yang perlu dikonfirmasi (ringkasan)
+- Cara orang tua menautkan akun ke anak (undangan/kode dari admin).
+- Ambang status "hampir" (80%).
+- Kenaikan level dikonfirmasi manual, bukan otomatis.
+- Izin dan sakit tetap dihitung sebagai pertemuan pada persentase kehadiran.
+- Arsip indikator (perlu kolom tambahan pada migrasi berikutnya).

@@ -1,0 +1,118 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+function slugify(value: string) {
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 50)
+    .replace(/-+$/g, "");
+}
+
+export function CommunityCreateForm() {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugEdited, setSlugEdited] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  function handleNameChange(value: string) {
+    setName(value);
+    if (!slugEdited) setSlug(slugify(value));
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage("");
+    setIsSubmitting(true);
+
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("create_community", {
+        p_name: name.trim(),
+        p_slug: slug.trim(),
+      });
+
+      if (error || !data) {
+        setErrorMessage(error?.code === "23505"
+          ? "Alamat komunitas sudah dipakai. Coba alamat lain."
+          : "Komunitas belum berhasil dibuat. Periksa nama dan alamat komunitas.");
+        return;
+      }
+
+      router.push(`/communities/${data}`);
+      router.refresh();
+    } catch {
+      setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
+      <label className="block space-y-2 text-sm font-medium">
+        Nama komunitas
+        <input
+          className="h-12 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+          maxLength={100}
+          minLength={1}
+          onChange={(event) => handleNameChange(event.target.value)}
+          placeholder="Contoh: Pushbike Bandung"
+          required
+          value={name}
+        />
+      </label>
+
+      <label className="block space-y-2 text-sm font-medium">
+        Alamat komunitas
+        <div className="flex h-12 items-center rounded-xl border border-input bg-background px-4 focus-within:ring-2 focus-within:ring-ring">
+          <span className="shrink-0 text-sm text-muted-foreground">/komunitas/</span>
+          <input
+            autoCapitalize="none"
+            autoComplete="off"
+            className="h-full min-w-0 flex-1 bg-transparent pl-1 outline-none"
+            maxLength={50}
+            minLength={3}
+            onChange={(event) => {
+              setSlugEdited(true);
+              setSlug(slugify(event.target.value));
+            }}
+            pattern="[a-z0-9]+(-[a-z0-9]+)*"
+            placeholder="pushbike-bandung"
+            required
+            value={slug}
+          />
+        </div>
+        <span className="block text-xs font-normal text-muted-foreground">
+          Gunakan huruf kecil, angka, atau tanda hubung.
+        </span>
+      </label>
+
+      <p className="rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
+        Akun Anda menjadi admin komunitas. Trial gratis 30 hari dimulai saat komunitas dibuat.
+      </p>
+
+      {errorMessage && (
+        <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {errorMessage}
+        </p>
+      )}
+
+      <button
+        className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-5 font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+        disabled={isSubmitting}
+        type="submit"
+      >
+        {isSubmitting ? "Membuat komunitas…" : "Buat komunitas"}
+      </button>
+    </form>
+  );
+}

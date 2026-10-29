@@ -1,0 +1,93 @@
+# DATABASE.md — Skema dan Kamus Data
+
+Database: Supabase (Postgres). Migrasi skema awal ada di `supabase/migrations/20261029135906_core_schema.sql`.
+Policy RLS ada di `supabase/migrations/20261029135908_access_policies.sql`.
+Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
+
+## Prinsip desain
+1. **Multi-tenant satu database.** Setiap tabel data klub punya kolom `community_id` (NOT NULL). Kolom ini sengaja diulang di tabel anak (absensi, nilai, dll.) agar aturan RLS sederhana dan cepat, tanpa join berantai.
+2. **Template bawaan:** `levels`, `skills`, `indicators`, `exercises` boleh `community_id = NULL`. Artinya template platform, hanya Super Admin yang boleh mengubah. Klub memakai template dengan **menyalin** isinya ke komunitasnya (salinan punya `community_id` sendiri).
+3. **Konsistensi tenant:** baris anak harus satu `community_id` dengan induknya (misal `indicators.community_id` = `skills.community_id`). Dijaga lewat trigger atau pengecekan di fungsi yang menyalin/membuat data. Wajib ada tes untuk ini.
+4. **Tanpa hapus permanen untuk peserta:** pakai `students.is_active = false`.
+5. Semua tabel memakai UUID.
+
+## Tabel
+
+### Akun dan komunitas
+| Tabel | Isi | Catatan |
+|---|---|---|
+| `profiles` | Profil pengguna (`id` = `auth.users.id`), `full_name`, `phone` | Dibuat otomatis saat pengguna mendaftar |
+| `platform_admins` | Daftar Super Admin platform | Diisi manual oleh pemilik platform |
+| `communities` | Klub: `name`, `slug`, `status`, `plan`, `trial_started_at`, `trial_ends_at`, `settings` | `slug` unik |
+| `memberships` | Keanggotaan: `user_id`, `community_id`, `role` | Satu pengguna bisa banyak komunitas, dan boleh punya lebih dari satu peran |
+
+### Kurikulum
+| Tabel | Isi | Catatan |
+|---|---|---|
+| `levels` | Level: `name`, `sort_order`, `pass_rule` | `pass_rule` default `{"type":"all_indicators"}` |
+| `skills` | Skill di dalam level | |
+| `indicators` | Indikator di dalam skill: `type`, `unit`, `direction`, `target`, `config` | Lihat kamus di bawah |
+
+### Peserta, kelas, absensi
+| Tabel | Isi |
+|---|---|
+| `students` | Anak: `name`, `birth_date`, `parent_user_id`, `current_level_id`, `racepushbike_rider_id`, `is_active` |
+| `classes` | Kelas: `coach_user_id`, `name`, `schedule`, `location`, `capacity` |
+| `enrollments` | Peserta terdaftar di kelas (unik per anak dan kelas) |
+| `sessions` | Pertemuan kelas pada tanggal tertentu (unik per kelas dan tanggal) |
+| `attendances` | Absensi per pertemuan per anak (unik per pertemuan dan anak) |
+
+### Iuran
+| Tabel | Isi |
+|---|---|
+| `invoices` | Tagihan: `title`, `amount` (rupiah, bilangan bulat), `due_date`, `status`, `paid_at` |
+
+### Penilaian dan latihan
+| Tabel | Isi |
+|---|---|
+| `assessment_results` | Hasil penilaian per anak per indikator, dengan `value_num`, `value_text`, `condition_note`, `assessed_at` |
+| `coach_notes` | Catatan pelatih; `visible_to_parent` menentukan apakah ortu boleh melihat |
+| `exercises` | Pustaka latihan: `dosage`, `min_age`, `max_age`, tautan opsional ke `indicator_id` |
+| `exercise_recommendations` | Rekomendasi pelatih untuk anak: dari pustaka (`exercise_id`) atau bebas (`custom_text`) |
+
+## Kamus data
+
+**`communities.status`:** `trial` (masa percobaan), `active` (berlangganan), `expired` (trial habis, mode baca-saja), `suspended` (dibekukan Super Admin).
+
+**`memberships.role`:** `admin`, `coach`, `parent`. Super Admin platform tidak lewat tabel ini, tapi lewat `platform_admins`.
+
+**`indicators.type`:**
+| type | Cara dinilai | Disimpan di `assessment_results` |
+|---|---|---|
+| `score` | Skor angka (rentang di `config`, misal min 1 max 5) | `value_num` |
+| `checklist` | Bisa / belum bisa | `value_num` = 1 atau 0 |
+| `rubric` | Tahapan berlabel (urutan dan label di `config.levels`) | `value_num` = nomor tahap (1 dst), `value_text` = label saat dinilai |
+| `measured` | Angka terukur (jarak, waktu, jumlah) | `value_num`, satuan dari `indicators.unit` |
+
+**`indicators.direction`:** `higher_better` atau `lower_better`. Ini **pengaturan**, tidak boleh ditebak dari satuan. Contoh: sprint (meter) dan push di roller (detik) sama-sama `higher_better`; lari lintasan (detik) bisa `lower_better`.
+
+**`indicators.target`:** nilai yang dianggap tercapai. Untuk `rubric`, isinya nomor tahap target. Untuk `checklist`, 1.
+
+**`indicators.config` (contoh):**
+- score: `{"min":1,"max":5}`
+- rubric: `{"levels":["Belum muncul","Mulai berkembang","Berkembang","Sangat baik"]}`
+- measured: `{"condition":"di roller"}` (kondisi tes bawaan, opsional)
+
+**`levels.pass_rule`:** aturan naik level, lihat `BUSINESS-RULES.md`.
+
+**`attendances.status`:** `present`, `excused` (izin), `sick`, `absent` (alpa).
+
+**`invoices.status`:** `unpaid`, `paid`, `void`. Status "terlambat" **dihitung** (`unpaid` dan `due_date` lewat), tidak disimpan.
+
+## Perubahan dari ERD sebelumnya
+- Tabel baru: `profiles` dan `platform_admins`.
+- `community_id` ditambahkan ke semua tabel anak (enrollments, sessions, attendances, invoices, assessment_results, coach_notes, exercise_recommendations) demi RLS yang sederhana.
+- `skills` dan `indicators` juga punya `community_id` (boleh NULL untuk template).
+
+## Hal yang belum ada (sengaja)
+Langganan platform berbayar, pengumuman, notifikasi, event/lomba, dan tabel koneksi RacePushbike. Kolom `students.racepushbike_rider_id` disiapkan untuk koneksi nanti.
+
+## Catatan untuk agent
+- Draf SQL harus divalidasi dengan `supabase db reset` sebelum dipakai. Jika ada kesalahan, perbaiki dan laporkan perubahannya.
+- Policy RLS dibuat di migrasi terpisah (0002) mengikuti `ACCESS-RULES.md`. Tidak boleh ada tabel di schema `public` tanpa RLS aktif.
+- Jangan mengubah skema di luar migrasi.
