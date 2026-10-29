@@ -51,6 +51,7 @@ async function CommunityContent({
   if (!community || !memberships?.length) notFound();
   const isAdmin = memberships.some((membership) => membership.role === "admin");
   const isStaff = memberships.some((membership) => membership.role === "admin" || membership.role === "coach");
+  const isParent = memberships.some((membership) => membership.role === "parent");
   const canViewBilling = memberships.some((membership) => membership.role === "admin" || membership.role === "parent");
   const roles = memberships.map((membership) => membership.role).join(", ");
 
@@ -129,12 +130,18 @@ async function CommunityContent({
                   </>
                 )}
                 {canViewBilling && (
-                  <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/billing`}>
-                    <span className="block font-medium">Iuran</span>
-                    <span className="mt-1 block text-sm text-muted-foreground">
-                      {isAdmin ? "Buat tagihan dan catat pembayaran." : "Lihat tagihan Rider Anda."}
-                    </span>
-                  </Link>
+                  <>
+                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/billing`}>
+                      <span className="block font-medium">Iuran</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">
+                        {isAdmin ? "Buat tagihan dan catat pembayaran." : "Lihat tagihan Rider Anda."}
+                      </span>
+                    </Link>
+                    {isParent && <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/progress`}>
+                      <span className="block font-medium">Progres Rider</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">Lihat perkembangan dan riwayat penilaian anak Anda.</span>
+                    </Link>}
+                  </>
                 )}
               </div>
             )}
