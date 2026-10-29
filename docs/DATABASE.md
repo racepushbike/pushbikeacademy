@@ -3,6 +3,7 @@
 Database: Supabase (Postgres). Migrasi skema awal ada di `supabase/migrations/20261029135906_core_schema.sql`.
 Policy RLS ada di `supabase/migrations/20261029135908_access_policies.sql`.
 Arsip indikator ditambahkan di `supabase/migrations/20261030170000_add_indicator_archiving.sql`.
+Template kurikulum awal ditambahkan di `supabase/migrations/20261030180000_seed_pushbike_curriculum_templates.sql`; dasar riset ada di `docs/CURRICULUM-TEMPLATE.md`.
 Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
 
 ## Prinsip desain

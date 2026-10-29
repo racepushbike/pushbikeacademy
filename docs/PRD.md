@@ -42,7 +42,7 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 
 Catatan implementasi MVP:
 - Super Admin mengelola template melalui halaman Template platform. Satu level platform beserta skill dan indikatornya adalah satu template.
-- Template awal belum diisi. Super Admin perlu memasukkan kurikulum yang akan dipakai komunitas.
+- Migrasi seed menyiapkan empat template platform berbasis kemampuan. Setiap level adalah template terpisah; admin komunitas dapat menyalin dan menyesuaikannya.
 - Admin dan pelatih dapat mengelola catatan dan rekomendasi latihan. Catatan internal tidak tampil ke orang tua.
 - Rekomendasi dapat memakai pustaka latihan komunitas atau teks bebas. Pustaka dapat membatasi usia Rider.
 - Rapor dapat memfilter penilaian, catatan, dan rekomendasi berdasarkan rentang tanggal. Pengguna memilih “Simpan sebagai PDF” pada dialog cetak browser.
