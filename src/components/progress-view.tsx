@@ -1,3 +1,5 @@
+import { ProgressAutoRefresh } from "@/components/progress-auto-refresh";
+
 export type ProgressResult = {
   id: string;
   indicatorId: string;
@@ -151,6 +153,7 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
     && achievedCount === currentLevelIndicators.length;
   const currentLevelIndex = currentLevel ? levels.findIndex((level) => level.id === currentLevel.id) : -1;
   const nextLevel = currentLevelIndex >= 0 ? levels[currentLevelIndex + 1] ?? null : null;
+  const latestStudentResult = results[results.length - 1] ?? null;
 
   if (!selectedStudent) {
     return (
@@ -163,6 +166,11 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
 
   return (
     <div className="space-y-8">
+      <ProgressAutoRefresh
+        communityId={communityId}
+        latestResult={latestStudentResult}
+        studentId={selectedStudent.id}
+      />
       <form action={`/communities/${communityId}/progress`} className="flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-5" method="get">
         <label className="grid min-w-56 flex-1 gap-2 text-sm font-medium">
           Pilih Rider
@@ -176,6 +184,7 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
           Lihat progres
         </button>
       </form>
+      <p className="-mt-5 px-1 text-xs text-muted-foreground">Progres diperbarui otomatis saat penilaian baru masuk.</p>
 
       <section aria-labelledby="level-progress-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
