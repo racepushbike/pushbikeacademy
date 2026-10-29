@@ -110,6 +110,10 @@ async function CommunityContent({
                       <span className="block font-medium">Kelas</span>
                       <span className="mt-1 block text-sm text-muted-foreground">Atur jadwal, pelatih, dan daftar Rider kelas.</span>
                     </Link>
+                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/curriculum`}>
+                      <span className="block font-medium">Kurikulum</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">Atur level, skill, dan indikator penilaian.</span>
+                    </Link>
                   </>
                 )}
                 {isStaff && (
