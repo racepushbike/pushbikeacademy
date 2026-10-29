@@ -117,10 +117,16 @@ async function CommunityContent({
                   </>
                 )}
                 {isStaff && (
-                  <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/attendance`}>
-                    <span className="block font-medium">Absensi</span>
-                    <span className="mt-1 block text-sm text-muted-foreground">Catat kehadiran per kelas dan tanggal.</span>
-                  </Link>
+                  <>
+                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/attendance`}>
+                      <span className="block font-medium">Absensi</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">Catat kehadiran per kelas dan tanggal.</span>
+                    </Link>
+                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/assessments`}>
+                      <span className="block font-medium">Penilaian</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">Catat dan koreksi hasil kemampuan Rider.</span>
+                    </Link>
+                  </>
                 )}
                 {canViewBilling && (
                   <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/billing`}>

@@ -37,6 +37,7 @@ export async function requireCommunityStaff(communityId: string) {
     supabase,
     community,
     roles,
+    userId,
     canWrite: !trialState.isReadOnly,
   };
 }
