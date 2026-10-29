@@ -1,0 +1,143 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { AttendanceManager, type AttendanceRecord, type AttendanceStatus, type AttendanceStudent } from "@/components/attendance-manager";
+import { requireCommunityStaff } from "@/lib/communities/staff";
+
+export const metadata: Metadata = {
+  title: "Catat Absensi | Pushbike Academy",
+};
+
+type PageProps = {
+  params: Promise<{ communityId: string; classId: string }>;
+  searchParams: Promise<{ date?: string }>;
+};
+
+export default function ClassAttendancePage({ params, searchParams }: PageProps) {
+  return (
+    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat absensi…</p></main>}>
+      <ClassAttendanceContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function ClassAttendanceContent({ params, searchParams }: PageProps) {
+  const [{ communityId, classId }, query] = await Promise.all([params, searchParams]);
+  const { supabase, community, canWrite } = await requireCommunityStaff(communityId);
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const selectedDate = isValidDate(query.date) ? query.date : today;
+
+  const [
+    { data: classRecord },
+    { data: enrollments, error: enrollmentError },
+    { data: session, error: sessionError },
+  ] = await Promise.all([
+    supabase
+      .from("classes")
+      .select("id, name")
+      .eq("id", classId)
+      .eq("community_id", communityId)
+      .maybeSingle(),
+    supabase
+      .from("enrollments")
+      .select("student_id")
+      .eq("community_id", communityId)
+      .eq("class_id", classId),
+    supabase
+      .from("sessions")
+      .select("id")
+      .eq("community_id", communityId)
+      .eq("class_id", classId)
+      .eq("session_date", selectedDate)
+      .maybeSingle(),
+  ]);
+
+  if (!classRecord) notFound();
+
+  const { data: attendanceRows, error: attendanceError } = session
+    ? await supabase
+      .from("attendances")
+      .select("student_id, status")
+      .eq("community_id", communityId)
+      .eq("session_id", session.id)
+    : { data: [], error: null };
+  const studentIds = new Set([
+    ...(enrollments?.map((enrollment) => enrollment.student_id) ?? []),
+    ...(attendanceRows?.map((row) => row.student_id) ?? []),
+  ]);
+  const { data: studentRows, error: studentsError } = studentIds.size > 0
+    ? await supabase
+      .from("students")
+      .select("id, name, is_active")
+      .eq("community_id", communityId)
+      .in("id", [...studentIds])
+      .order("name")
+    : { data: [], error: null };
+
+  const students: AttendanceStudent[] = studentRows ?? [];
+  const studentErrors = enrollmentError || studentsError || sessionError;
+  const attendance: AttendanceRecord[] = (attendanceRows ?? []).map((row) => ({
+    studentId: row.student_id,
+    status: row.status as AttendanceStatus,
+  }));
+
+  return (
+    <main className="min-h-screen px-5 py-8 sm:px-8">
+      <div className="mx-auto max-w-5xl">
+        <header className="border-b border-border pb-6">
+          <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
+            {community.name}
+          </Link>
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-primary">Absensi kelas</p>
+              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{classRecord.name}</h1>
+            </div>
+            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}/attendance`}>
+              Pilih kelas lain
+            </Link>
+          </div>
+        </header>
+
+        <form className="mt-6 flex flex-wrap items-end gap-3" method="get">
+          <label className="grid gap-2 text-sm font-medium">
+            Tanggal pertemuan
+            <input className="h-11 rounded-xl border border-input bg-background px-3" defaultValue={selectedDate} name="date" required type="date" />
+          </label>
+          <button className="h-11 rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted" type="submit">
+            Tampilkan
+          </button>
+        </form>
+
+        {studentErrors || attendanceError ? (
+          <p className="mt-6 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            Data absensi belum dapat dimuat. Coba muat ulang halaman.
+          </p>
+        ) : (
+          <AttendanceManager
+            attendance={attendance}
+            canWrite={canWrite}
+            classId={classId}
+            communityId={communityId}
+            date={selectedDate}
+            key={`${classId}:${selectedDate}:${session?.id ?? "new"}`}
+            sessionId={session?.id ?? null}
+            students={students}
+          />
+        )}
+      </div>
+    </main>
+  );
+}
+
+function isValidDate(value: string | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}

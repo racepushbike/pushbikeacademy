@@ -50,6 +50,7 @@ async function CommunityContent({
 
   if (!community || !memberships?.length) notFound();
   const isAdmin = memberships.some((membership) => membership.role === "admin");
+  const isStaff = memberships.some((membership) => membership.role === "admin" || membership.role === "coach");
   const roles = memberships.map((membership) => membership.role).join(", ");
 
   const trialState = getTrialState(community.status as CommunityStatus, community.trial_ends_at);
@@ -94,17 +95,25 @@ async function CommunityContent({
           <div className="mt-10 rounded-2xl border border-border bg-card p-6 sm:p-8">
             <h2 className="text-lg font-semibold">Operasional akademi</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Kelola peserta dan kelas komunitas. Absensi menyusul.
+              Kelola peserta, kelas, dan absensi komunitas.
             </p>
-            {isAdmin && (
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/students`}>
-                  <span className="block font-medium">Peserta</span>
-                  <span className="mt-1 block text-sm text-muted-foreground">Tambah, ubah, dan nonaktifkan peserta.</span>
-                </Link>
-                <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/classes`}>
-                  <span className="block font-medium">Kelas</span>
-                  <span className="mt-1 block text-sm text-muted-foreground">Atur jadwal, pelatih, dan daftar peserta kelas.</span>
+            {isStaff && (
+              <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {isAdmin && (
+                  <>
+                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/students`}>
+                      <span className="block font-medium">Peserta</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">Tambah, ubah, dan nonaktifkan peserta.</span>
+                    </Link>
+                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/classes`}>
+                      <span className="block font-medium">Kelas</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">Atur jadwal, pelatih, dan daftar peserta kelas.</span>
+                    </Link>
+                  </>
+                )}
+                <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/attendance`}>
+                  <span className="block font-medium">Absensi</span>
+                  <span className="mt-1 block text-sm text-muted-foreground">Catat kehadiran per kelas dan tanggal.</span>
                 </Link>
               </div>
             )}
