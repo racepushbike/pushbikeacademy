@@ -87,7 +87,7 @@ async function CoachingContent({ params }: { params: Promise<{ communityId: stri
   }
 
   const indicators: CoachingIndicator[] = treeResult.levels.flatMap((level) => level.skills.flatMap((skill) =>
-    skill.indicators.map((indicator) => ({
+      skill.indicators.filter((indicator) => !indicator.is_archived).map((indicator) => ({
       id: indicator.id,
       name: indicator.name,
       levelName: level.name,

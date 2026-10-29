@@ -23,7 +23,7 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
    - Saat ini satu level platform dan seluruh skill serta indikator turunannya dihitung sebagai satu template. Satu paket yang berisi beberapa level memerlukan perubahan skema.
 3. Admin dapat menduplikasi level, skill, atau indikator untuk mempercepat penyusunan.
 4. **Penguncian:** jika sebuah indikator sudah punya hasil penilaian, kolom `type`, `unit`, dan `direction` **tidak boleh diubah** (ubah nama dan target masih boleh, dengan peringatan bahwa status lama akan dihitung ulang). Untuk perubahan besar, buat indikator baru dan arsipkan yang lama.
-5. Indikator yang sudah punya hasil tidak boleh dihapus permanen (hanya diarsipkan). **(asumsi: perlu kolom arsip di migrasi berikutnya)**
+5. Indikator yang sudah punya hasil tidak boleh dihapus permanen. Gunakan `is_archived = true`; riwayat tetap tampil, indikator tidak menerima penilaian baru, dan indikator arsip tidak dihitung untuk progres level.
 
 ## 4. Indikator dan penilaian
 1. Tipe: `score`, `checklist`, `rubric`, `measured` (lihat `DATABASE.md`).
@@ -39,8 +39,8 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 
 ## 5. Level anak
 1. `students.current_level_id` adalah level anak saat ini.
-2. **Progres menuju level berikutnya** = jumlah indikator **tercapai** di level saat ini ÷ jumlah semua indikator di level itu.
-3. `pass_rule` default `all_indicators`: semua indikator harus tercapai. Aturan lain (misal persentase minimal, atau kehadiran minimal) menyusul sebagai opsi.
+2. **Progres menuju level berikutnya** = jumlah indikator aktif **tercapai** di level saat ini ÷ jumlah semua indikator aktif di level itu. Indikator arsip tidak dihitung.
+3. `pass_rule` default `all_indicators`: semua indikator aktif harus tercapai. Aturan lain (misal persentase minimal, atau kehadiran minimal) menyusul sebagai opsi.
 4. **Kenaikan level tidak otomatis.** Sistem hanya menampilkan "memenuhi syarat naik level"; pelatih atau admin yang mengonfirmasi, lalu `current_level_id` berpindah ke level dengan `sort_order` berikutnya. **(asumsi)**
 5. Setelah naik level, indikator level sebelumnya tetap tersimpan sebagai riwayat.
 
@@ -66,7 +66,7 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 1. Real-time: nilai yang baru dimasukkan langsung terlihat.
 2. Urutan: status level, daftar skill (status mini), grafik tren per indikator dengan garis target, rekor dan riwayat.
 3. Grafik menyesuaikan tipe: garis untuk angka (`score`, `measured`), tahapan untuk `rubric`, centang untuk `checklist`.
-4. **Rapor PDF** dibuat dari data saat ini (atau rentang tanggal pilihan), tanpa alur persetujuan.
+4. **Rapor PDF** dibuat dari semua data atau rentang tanggal pilihan, tanpa alur persetujuan.
 
 ## 10. Privasi data anak
 1. Hanya simpan data yang diperlukan. Jangan menulis data pribadi ke log aplikasi.
@@ -78,4 +78,3 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 - Ambang status "hampir" (80%).
 - Kenaikan level dikonfirmasi manual, bukan otomatis.
 - Izin dan sakit tetap dihitung sebagai pertemuan pada persentase kehadiran.
-- Arsip indikator (perlu kolom tambahan pada migrasi berikutnya).

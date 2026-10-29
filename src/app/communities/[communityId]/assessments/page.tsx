@@ -71,7 +71,7 @@ async function AssessmentsContent({
   const indicatorResult = skillIds.length > 0
     ? await supabase
       .from("indicators")
-      .select("id, skill_id, name, type, unit, direction, target, config, sort_order")
+      .select("id, skill_id, name, type, unit, direction, target, config, sort_order, is_archived")
       .eq("community_id", communityId)
       .in("skill_id", skillIds)
       .order("sort_order")
@@ -104,6 +104,7 @@ async function AssessmentsContent({
   const levelNameById = new Map((levelsResult.data ?? []).map((level) => [level.id, level.name]));
   const skillById = new Map((skillResult.data ?? []).map((skill) => [skill.id, skill]));
   const indicators: AssessmentIndicator[] = (indicatorResult.data ?? []).flatMap((indicator) => {
+    if (indicator.is_archived) return [];
     const skill = skillById.get(indicator.skill_id);
     const levelName = skill ? levelNameById.get(skill.level_id) : undefined;
     if (!skill || !levelName) return [];

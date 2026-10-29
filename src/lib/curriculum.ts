@@ -12,6 +12,7 @@ export type CurriculumIndicator = {
   target: number | null;
   config: unknown;
   sort_order: number;
+  is_archived: boolean;
 };
 
 export type CurriculumSkill = {
@@ -60,7 +61,7 @@ export async function loadCurriculumTree(supabase: ServerSupabaseClient, communi
   const indicatorsQuery = skillIds.length > 0
     ? supabase
       .from("indicators")
-      .select("id, skill_id, name, type, unit, direction, target, config, sort_order")
+      .select("id, skill_id, name, type, unit, direction, target, config, sort_order, is_archived")
       .in("skill_id", skillIds)
       .order("sort_order")
       .order("name")
@@ -83,6 +84,7 @@ export async function loadCurriculumTree(supabase: ServerSupabaseClient, communi
       target: indicator.target === null ? null : Number(indicator.target),
       config: indicator.config,
       sort_order: indicator.sort_order,
+      is_archived: indicator.is_archived,
     });
     indicatorsBySkill.set(indicator.skill_id, indicators);
   }

@@ -18,6 +18,7 @@ export type ProgressIndicator = {
   direction: "higher_better" | "lower_better";
   target: number | null;
   config: unknown;
+  isArchived: boolean;
 };
 
 export type ProgressSkill = {
@@ -68,6 +69,9 @@ type ProgressViewProps = {
   results: ProgressResult[];
   notes: ProgressNote[];
   recommendations: ProgressRecommendation[];
+  startDate: string;
+  endDate: string;
+  dateRangeError: boolean;
 };
 
 type IndicatorStatus = "achieved" | "almost" | "not_yet" | "no_target";
@@ -159,9 +163,11 @@ function formatDate(value: string) {
   });
 }
 
-export function ProgressView({ communityId, students, selectedStudent, levels, results, notes, recommendations }: ProgressViewProps) {
+export function ProgressView({ communityId, students, selectedStudent, levels, results, notes, recommendations, startDate, endDate, dateRangeError }: ProgressViewProps) {
+  const isDateFiltered = !dateRangeError && Boolean(startDate || endDate);
   const currentLevel = levels.find((level) => level.id === selectedStudent?.currentLevelId) ?? null;
-  const currentLevelIndicators = currentLevel?.skills.flatMap((skill) => skill.indicators) ?? [];
+  const currentLevelIndicators = currentLevel?.skills.flatMap((skill) => skill.indicators).filter((indicator) => !indicator.isArchived) ?? [];
+  const currentLevelArchivedCount = currentLevel?.skills.flatMap((skill) => skill.indicators).filter((indicator) => indicator.isArchived).length ?? 0;
   const achievedCount = currentLevelIndicators.filter((indicator) =>
     statusFor(indicator, latestResult(indicatorResults(indicator, results))) === "achieved",
   ).length;
@@ -187,11 +193,11 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
 
   return (
     <div className="space-y-8">
-      <ProgressAutoRefresh
+      {!isDateFiltered && <ProgressAutoRefresh
         communityId={communityId}
         latestResult={latestStudentResult}
         studentId={selectedStudent.id}
-      />
+      />}
       <form action={`/communities/${communityId}/progress`} className="print-hidden flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-5" method="get">
         <label className="grid min-w-56 flex-1 gap-2 text-sm font-medium">
           Pilih Rider
@@ -201,11 +207,20 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
             ))}
           </select>
         </label>
+        <label className="grid gap-2 text-sm font-medium">
+          Dari tanggal
+          <input className="h-11 rounded-xl border border-input bg-background px-3" defaultValue={startDate} name="startDate" type="date" />
+        </label>
+        <label className="grid gap-2 text-sm font-medium">
+          Sampai tanggal
+          <input className="h-11 rounded-xl border border-input bg-background px-3" defaultValue={endDate} name="endDate" type="date" />
+        </label>
         <button className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85" type="submit">
-          Lihat progres
+          Tampilkan rapor
         </button>
       </form>
-      <p className="-mt-5 px-1 text-xs text-muted-foreground">Progres diperbarui otomatis saat penilaian baru masuk.</p>
+      {dateRangeError && <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">Rentang tanggal tidak valid. Periksa tanggal mulai dan akhir.</p>}
+      <p className="text-xs text-muted-foreground">Periode rapor: {dateRangeError ? "rentang tidak diterapkan" : formatDateRange(startDate, endDate)}.{!isDateFiltered ? " Progres diperbarui otomatis saat penilaian baru masuk." : " Status dan riwayat dihitung dari periode ini."}</p>
       <ProgressReportButton />
 
       <section aria-labelledby="level-progress-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
@@ -227,7 +242,7 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
             <div aria-label={`Progres level ${currentLevelProgress}%`} className="mt-2 h-3 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemax={100} aria-valuemin={0} aria-valuenow={currentLevelProgress}>
               <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${currentLevelProgress}%` }} />
             </div>
-            {currentLevelIndicators.length === 0 && <p className="mt-3 text-sm text-muted-foreground">Level ini belum memiliki indikator.</p>}
+            {currentLevelIndicators.length === 0 && <p className="mt-3 text-sm text-muted-foreground">{currentLevelArchivedCount > 0 ? "Semua indikator level ini sudah diarsipkan." : "Level ini belum memiliki indikator."}</p>}
 
             {meetsPassRule && nextLevel && (
               <p className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">
@@ -242,13 +257,14 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               {currentLevel.skills.map((skill) => {
-                const skillAchieved = skill.indicators.filter((indicator) =>
+                const activeIndicators = skill.indicators.filter((indicator) => !indicator.isArchived);
+                const skillAchieved = activeIndicators.filter((indicator) =>
                   statusFor(indicator, latestResult(indicatorResults(indicator, results))) === "achieved",
                 ).length;
-                const skillHasResults = skill.indicators.some((indicator) => indicatorResults(indicator, results).length > 0);
-                const skillLabel = skill.indicators.length === 0
-                  ? "Belum ada indikator"
-                  : skillAchieved === skill.indicators.length
+                const skillHasResults = activeIndicators.some((indicator) => indicatorResults(indicator, results).length > 0);
+                const skillLabel = activeIndicators.length === 0
+                  ? skill.indicators.length > 0 ? "Riwayat diarsipkan" : "Belum ada indikator"
+                  : skillAchieved === activeIndicators.length
                     ? "Tuntas"
                     : skillHasResults
                       ? "Berproses"
@@ -259,7 +275,7 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
                       <p className="font-medium">{skill.name}</p>
                       <span className="shrink-0 text-xs text-muted-foreground">{skillLabel}</span>
                     </div>
-                    <p className="mt-1 text-sm text-muted-foreground">{skillAchieved} dari {skill.indicators.length} indikator tercapai</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{skillAchieved} dari {activeIndicators.length} indikator aktif tercapai</p>
                   </div>
                 );
               })}
@@ -278,17 +294,19 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
         {levels.length > 0 ? (
           <div className="mt-4 space-y-3">
             {levels.map((level) => {
-              const levelAchieved = level.skills.flatMap((skill) => skill.indicators).filter((indicator) =>
+              const activeIndicators = level.skills.flatMap((skill) => skill.indicators).filter((indicator) => !indicator.isArchived);
+              const archivedCount = level.skills.flatMap((skill) => skill.indicators).filter((indicator) => indicator.isArchived).length;
+              const levelAchieved = activeIndicators.filter((indicator) =>
                 statusFor(indicator, latestResult(indicatorResults(indicator, results))) === "achieved",
               ).length;
-              const totalIndicators = level.skills.reduce((total, skill) => total + skill.indicators.length, 0);
+              const totalIndicators = activeIndicators.length;
               const isCurrent = level.id === selectedStudent.currentLevelId;
               return (
                 <details className="rounded-2xl border border-border bg-card" key={level.id} open={isCurrent}>
                   <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
                     <span>
                       <span className="block font-semibold">{level.name}{isCurrent ? " · Level saat ini" : ""}</span>
-                      <span className="mt-1 block text-sm font-normal text-muted-foreground">{levelAchieved} dari {totalIndicators} indikator tercapai</span>
+                      <span className="mt-1 block text-sm font-normal text-muted-foreground">{levelAchieved} dari {totalIndicators} indikator aktif tercapai{archivedCount > 0 ? ` · ${archivedCount} diarsipkan` : ""}</span>
                     </span>
                     <span aria-hidden="true" className="text-sm text-muted-foreground">Lihat indikator</span>
                   </summary>
@@ -297,7 +315,7 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
                       <section aria-label={skill.name} className="space-y-3" key={skill.id}>
                         <h3 className="font-semibold">{skill.name}</h3>
                         {skill.indicators.length > 0 ? skill.indicators.map((indicator) => (
-                          <IndicatorProgressCard indicator={indicator} key={indicator.id} results={indicatorResults(indicator, results)} />
+                          <IndicatorProgressCard dateFiltered={isDateFiltered} indicator={indicator} key={indicator.id} results={indicatorResults(indicator, results)} />
                         )) : <p className="text-sm text-muted-foreground">Skill ini belum memiliki indikator.</p>}
                       </section>
                     )) : <p className="text-sm text-muted-foreground">Level ini belum memiliki skill.</p>}
@@ -344,11 +362,11 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
   );
 }
 
-function IndicatorProgressCard({ indicator, results }: { indicator: ProgressIndicator; results: ProgressResult[] }) {
+function IndicatorProgressCard({ indicator, results, dateFiltered }: { indicator: ProgressIndicator; results: ProgressResult[]; dateFiltered: boolean }) {
   const latest = latestResult(results);
   const best = bestResult(indicator, results);
   const status = statusFor(indicator, latest);
-  const isNew = isNewRecord(indicator, results);
+  const isNew = !dateFiltered && isNewRecord(indicator, results);
   const recentResults = [...results].reverse().slice(0, 10);
 
   return (
@@ -356,9 +374,9 @@ function IndicatorProgressCard({ indicator, results }: { indicator: ProgressIndi
       <summary className="cursor-pointer list-none">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-medium">{indicator.name}</p>
+            <p className="font-medium">{indicator.name}{indicator.isArchived && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">Diarsipkan</span>}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Terbaru: {resultLabel(latest, indicator)} · PR: {resultLabel(best, indicator)}
+              Terbaru: {resultLabel(latest, indicator)} · {dateFiltered ? "Terbaik periode" : "PR"}: {resultLabel(best, indicator)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -469,4 +487,15 @@ function ChecklistProgress({ results }: { results: ProgressResult[] }) {
       </ol>
     </div>
   );
+}
+
+function formatDateRange(startDate: string, endDate: string) {
+  if (!startDate && !endDate) return "Semua riwayat";
+  const format = (value: string) => new Date(`${value}T12:00:00+07:00`).toLocaleDateString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  return `${startDate ? format(startDate) : "Awal riwayat"} – ${endDate ? format(endDate) : "sekarang"}`;
 }

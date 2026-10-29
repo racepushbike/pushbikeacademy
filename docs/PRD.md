@@ -45,8 +45,8 @@ Catatan implementasi MVP:
 - Template awal belum diisi. Super Admin perlu memasukkan kurikulum yang akan dipakai komunitas.
 - Admin dan pelatih dapat mengelola catatan dan rekomendasi latihan. Catatan internal tidak tampil ke orang tua.
 - Rekomendasi dapat memakai pustaka latihan komunitas atau teks bebas. Pustaka dapat membatasi usia Rider.
-- Rapor memakai dialog cetak browser. Pengguna memilih “Simpan sebagai PDF”; pilihan rentang tanggal belum tersedia.
-- Indikator berpenilaian belum dapat diarsipkan. Kolom arsip perlu migrasi database terpisah.
+- Rapor dapat memfilter penilaian, catatan, dan rekomendasi berdasarkan rentang tanggal. Pengguna memilih “Simpan sebagai PDF” pada dialog cetak browser.
+- Indikator berpenilaian dapat diarsipkan; riwayat tetap tampil dan indikator tidak menerima penilaian baru.
 
 **Ditunda (setelah MVP)**
 - Pembayaran otomatis, notifikasi WhatsApp otomatis (MVP: tombol yang membuka WhatsApp dengan pesan siap kirim), pengumuman, inventori.

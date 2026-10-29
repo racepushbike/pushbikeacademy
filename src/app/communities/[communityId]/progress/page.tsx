@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 type PageProps = {
   params: Promise<{ communityId: string }>;
-  searchParams: Promise<{ student?: string }>;
+  searchParams: Promise<{ student?: string; startDate?: string; endDate?: string }>;
 };
 
 export default function ProgressPage({ params, searchParams }: PageProps) {
@@ -23,6 +23,15 @@ export default function ProgressPage({ params, searchParams }: PageProps) {
 
 async function ProgressContent({ params, searchParams }: PageProps) {
   const [{ communityId }, query] = await Promise.all([params, searchParams]);
+  const parsedStartDate = isDateOnly(query.startDate) ? query.startDate : null;
+  const parsedEndDate = isDateOnly(query.endDate) ? query.endDate : null;
+  const invalidDateRange = Boolean(
+    (query.startDate && !parsedStartDate)
+    || (query.endDate && !parsedEndDate)
+    || (parsedStartDate && parsedEndDate && parsedStartDate > parsedEndDate),
+  );
+  const startDate = invalidDateRange ? null : parsedStartDate;
+  const endDate = invalidDateRange ? null : parsedEndDate;
   const { supabase, community, userId } = await requireCommunityParent(communityId);
   const { data: studentRows, error: studentsError } = await supabase
     .from("students")
@@ -66,7 +75,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
     const indicatorResult = skillIds.length > 0
       ? await supabase
         .from("indicators")
-        .select("id, skill_id, name, type, unit, direction, target, config, sort_order")
+      .select("id, skill_id, name, type, unit, direction, target, config, sort_order, is_archived")
         .eq("community_id", communityId)
         .in("skill_id", skillIds)
         .order("sort_order")
@@ -84,6 +93,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
         direction: indicator.direction,
         target: indicator.target === null ? null : Number(indicator.target),
         config: indicator.config,
+        isArchived: indicator.is_archived,
       });
       indicatorsBySkill.set(indicator.skill_id, indicators);
     }
@@ -111,14 +121,16 @@ async function ProgressContent({ params, searchParams }: PageProps) {
     const resultPages: ProgressResult[] = [];
     const pageSize = 1000;
     for (let offset = 0; ; offset += pageSize) {
-      const { data: resultRows, error: resultError } = await supabase
+      let resultQuery = supabase
         .from("assessment_results")
         .select("id, indicator_id, value_num, value_text, condition_note, assessed_at")
         .eq("community_id", communityId)
         .eq("student_id", selectedStudent.id)
         .order("assessed_at")
-        .order("id")
-        .range(offset, offset + pageSize - 1);
+        .order("id");
+      if (startDate) resultQuery = resultQuery.gte("assessed_at", `${startDate}T00:00:00+07:00`);
+      if (endDate) resultQuery = resultQuery.lte("assessed_at", `${endDate}T23:59:59.999+07:00`);
+      const { data: resultRows, error: resultError } = await resultQuery.range(offset, offset + pageSize - 1);
       if (resultError) {
         loadError = resultError;
         break;
@@ -135,21 +147,28 @@ async function ProgressContent({ params, searchParams }: PageProps) {
     }
     results = resultPages;
 
-    const [notesResult, recommendationsResult] = await Promise.all([
-      supabase
-        .from("coach_notes")
-        .select("id, body, created_at")
-        .eq("community_id", communityId)
-        .eq("student_id", selectedStudent.id)
-        .eq("visible_to_parent", true)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("exercise_recommendations")
-        .select("id, exercise_id, custom_text, note, created_at")
-        .eq("community_id", communityId)
-        .eq("student_id", selectedStudent.id)
-        .order("created_at", { ascending: false }),
-    ]);
+    let notesQuery = supabase
+      .from("coach_notes")
+      .select("id, body, created_at")
+      .eq("community_id", communityId)
+      .eq("student_id", selectedStudent.id)
+      .eq("visible_to_parent", true)
+      .order("created_at", { ascending: false });
+    let recommendationsQuery = supabase
+      .from("exercise_recommendations")
+      .select("id, exercise_id, custom_text, note, created_at")
+      .eq("community_id", communityId)
+      .eq("student_id", selectedStudent.id)
+      .order("created_at", { ascending: false });
+    if (startDate) {
+      notesQuery = notesQuery.gte("created_at", `${startDate}T00:00:00+07:00`);
+      recommendationsQuery = recommendationsQuery.gte("created_at", `${startDate}T00:00:00+07:00`);
+    }
+    if (endDate) {
+      notesQuery = notesQuery.lte("created_at", `${endDate}T23:59:59.999+07:00`);
+      recommendationsQuery = recommendationsQuery.lte("created_at", `${endDate}T23:59:59.999+07:00`);
+    }
+    const [notesResult, recommendationsResult] = await Promise.all([notesQuery, recommendationsQuery]);
     const exerciseIds = [...new Set((recommendationsResult.data ?? [])
       .map((recommendation) => recommendation.exercise_id)
       .filter((id): id is string => Boolean(id)))];
@@ -207,10 +226,16 @@ async function ProgressContent({ params, searchParams }: PageProps) {
           </p>
         ) : (
           <section className="mt-8">
-            <ProgressView communityId={communityId} levels={levels} notes={notes} recommendations={recommendations} results={results} selectedStudent={selectedStudent} students={students} />
+            <ProgressView communityId={communityId} dateRangeError={invalidDateRange} endDate={parsedEndDate ?? ""} levels={levels} notes={notes} recommendations={recommendations} results={results} selectedStudent={selectedStudent} startDate={parsedStartDate ?? ""} students={students} />
           </section>
         )}
       </div>
     </main>
   );
+}
+
+function isDateOnly(value: string | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T12:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }

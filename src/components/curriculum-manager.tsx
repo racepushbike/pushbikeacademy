@@ -394,9 +394,10 @@ function TemplateCopyForm({
           throw new Error("skill");
         }
 
-        if (templateSkill.indicators.length > 0) {
+        const activeIndicators = templateSkill.indicators.filter((indicator) => !indicator.is_archived);
+        if (activeIndicators.length > 0) {
           const { error: indicatorsError } = await supabase.from("indicators").insert(
-            templateSkill.indicators.map((indicator) => ({
+            activeIndicators.map((indicator) => ({
               community_id: communityId,
               skill_id: copiedSkill.id,
               name: indicator.name,
@@ -575,11 +576,35 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
         setErrorMessage("Status hasil penilaian belum dapat diperiksa. Indikator tidak dihapus.");
         return;
       }
-      if ((count ?? 0) > 0) {
-        setErrorMessage("Indikator ini punya hasil penilaian. Penghapusan ditolak; fitur arsip belum tersedia.");
+      if (indicator.is_archived) {
+        if (!window.confirm(`Pulihkan indikator “${indicator.name}” agar bisa dipakai untuk penilaian baru?`)) return;
+        const restoreQuery = createClient().from("indicators").update({ is_archived: false }).eq("id", indicator.id);
+        const { error } = communityId === null
+          ? await restoreQuery.is("community_id", null)
+          : await restoreQuery.eq("community_id", communityId);
+        if (error) {
+          setErrorMessage("Indikator belum berhasil dipulihkan. Coba lagi.");
+          return;
+        }
+        router.refresh();
         return;
       }
-      if (!window.confirm(`Hapus indikator “${indicator.name}”?`)) return;
+
+      if ((count ?? 0) > 0) {
+        if (!window.confirm(`Indikator “${indicator.name}” punya hasil. Arsipkan dan simpan riwayatnya?`)) return;
+        const archiveQuery = createClient().from("indicators").update({ is_archived: true }).eq("id", indicator.id);
+        const { error } = communityId === null
+          ? await archiveQuery.is("community_id", null)
+          : await archiveQuery.eq("community_id", communityId);
+        if (error) {
+          setErrorMessage("Indikator belum berhasil diarsipkan. Coba lagi.");
+          return;
+        }
+        router.refresh();
+        return;
+      }
+
+      if (!window.confirm(`Hapus indikator “${indicator.name}” yang belum punya hasil?`)) return;
       const deleteQuery = createClient().from("indicators").delete().eq("id", indicator.id);
       const { error } = communityId === null
         ? await deleteQuery.is("community_id", null)
@@ -653,14 +678,14 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
                           <div className="rounded-xl bg-muted/50 p-3" key={indicator.id}>
                             <div className="flex flex-wrap items-start justify-between gap-3">
                               <div className="min-w-0">
-                                <p className="font-medium">{indicator.name}</p>
+                                <p className="font-medium">{indicator.name}{indicator.is_archived && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">Diarsipkan</span>}</p>
                                 <p className="mt-1 text-sm text-muted-foreground">
                                   {indicatorTypeLabel(indicator.type)}{indicator.unit ? ` · ${indicator.unit}` : ""}{indicator.target !== null ? ` · target ${indicator.target}` : ""}
                                 </p>
                               </div>
                               {canWrite && <div className="flex flex-wrap gap-2">
-                                <button className={secondaryButtonClassName} disabled={busyId === indicator.id} onClick={() => openIndicatorEditor(indicator)} type="button">Ubah</button>
-                                <button className={dangerButtonClassName} disabled={busyId === indicator.id} onClick={() => removeIndicator(indicator)} type="button">Hapus</button>
+                                {!indicator.is_archived && <button className={secondaryButtonClassName} disabled={busyId === indicator.id} onClick={() => openIndicatorEditor(indicator)} type="button">Ubah</button>}
+                                <button className={indicator.is_archived ? secondaryButtonClassName : dangerButtonClassName} disabled={busyId === indicator.id} onClick={() => removeIndicator(indicator)} type="button">{indicator.is_archived ? "Pulihkan" : "Hapus / arsipkan"}</button>
                               </div>}
                             </div>
                             {editingIndicatorId === indicator.id && <div className="mt-3"><IndicatorForm canWrite={canWrite} communityId={communityId} hasResults={indicatorHasResults} indicator={indicator} nextOrder={indicator.sort_order} onCancel={() => setEditingIndicatorId(null)} onSaved={saved} skillId={skill.id} /></div>}

@@ -2,6 +2,7 @@
 
 Database: Supabase (Postgres). Migrasi skema awal ada di `supabase/migrations/20261029135906_core_schema.sql`.
 Policy RLS ada di `supabase/migrations/20261029135908_access_policies.sql`.
+Arsip indikator ditambahkan di `supabase/migrations/20261030170000_add_indicator_archiving.sql`.
 Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
 
 ## Prinsip desain
@@ -28,7 +29,7 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 |---|---|---|
 | `levels` | Level: `name`, `sort_order`, `pass_rule` | `pass_rule` default `{"type":"all_indicators"}` |
 | `skills` | Skill di dalam level | |
-| `indicators` | Indikator di dalam skill: `type`, `unit`, `direction`, `target`, `config` | Lihat kamus di bawah |
+| `indicators` | Indikator di dalam skill: `type`, `unit`, `direction`, `target`, `config`, `is_archived` | Indikator arsip tetap menyimpan riwayat dan tidak dipakai untuk penilaian baru |
 
 ### Rider, kelas, absensi
 | Tabel | Isi |
@@ -69,6 +70,8 @@ Catatan: `memberships` mengatur keanggotaan akun dan perannya di komunitas (`adm
 | `measured` | Angka terukur (jarak, waktu, jumlah) | `value_num`, satuan dari `indicators.unit` |
 
 **`indicators.direction`:** `higher_better` atau `lower_better`. Ini **pengaturan**, tidak boleh ditebak dari satuan. Contoh: sprint (meter) dan push di roller (detik) sama-sama `higher_better`; lari lintasan (detik) bisa `lower_better`.
+
+**`indicators.is_archived`:** `false` berarti aktif. `true` menyimpan riwayat, menyembunyikan indikator dari input penilaian baru, dan mengeluarkannya dari hitungan progres level.
 
 **`indicators.target`:** nilai yang dianggap tercapai. Untuk `rubric`, isinya nomor tahap target. Untuk `checklist`, 1.
 
