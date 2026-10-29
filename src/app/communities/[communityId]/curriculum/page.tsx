@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CurriculumManager, type CurriculumLevel, type CurriculumSkill } from "@/components/curriculum-manager";
+import { CurriculumManager } from "@/components/curriculum-manager";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
+import { loadCurriculumTree } from "@/lib/curriculum";
 
 export const metadata: Metadata = {
   title: "Kurikulum | Pushbike Academy",
@@ -27,62 +28,11 @@ async function CurriculumContent({
 }) {
   const { communityId } = await params;
   const { supabase, community, canWrite } = await requireCommunityAdmin(communityId);
-  const { data: levelRows, error: levelsError } = await supabase
-    .from("levels")
-    .select("id, name, sort_order")
-    .eq("community_id", communityId)
-    .order("sort_order")
-    .order("name");
-
-  const levelIds = (levelRows ?? []).map((level) => level.id);
-  const skillsResult = levelIds.length > 0
-    ? await supabase
-      .from("skills")
-      .select("id, level_id, name, sort_order")
-      .eq("community_id", communityId)
-      .in("level_id", levelIds)
-      .order("sort_order")
-      .order("name")
-    : { data: [], error: null };
-
-  const skillIds = (skillsResult.data ?? []).map((skill) => skill.id);
-  const indicatorsResult = skillIds.length > 0
-    ? await supabase
-      .from("indicators")
-      .select("id, skill_id, name, type, unit, direction, target, config, sort_order")
-      .eq("community_id", communityId)
-      .in("skill_id", skillIds)
-      .order("sort_order")
-      .order("name")
-    : { data: [], error: null };
-
-  const skillsByLevel = new Map<string, CurriculumSkill[]>();
-  for (const skill of skillsResult.data ?? []) {
-    const indicators = (indicatorsResult.data ?? [])
-      .filter((indicator) => indicator.skill_id === skill.id)
-      .map((indicator) => ({
-        id: indicator.id,
-        name: indicator.name,
-        type: indicator.type,
-        unit: indicator.unit,
-        direction: indicator.direction,
-        target: indicator.target === null ? null : Number(indicator.target),
-        config: indicator.config,
-        sort_order: indicator.sort_order,
-      }));
-
-    const levelSkills = skillsByLevel.get(skill.level_id) ?? [];
-    levelSkills.push({ id: skill.id, name: skill.name, sort_order: skill.sort_order, indicators });
-    skillsByLevel.set(skill.level_id, levelSkills);
-  }
-
-  const levels: CurriculumLevel[] = (levelRows ?? []).map((level) => ({
-    id: level.id,
-    name: level.name,
-    sort_order: level.sort_order,
-    skills: skillsByLevel.get(level.id) ?? [],
-  }));
-  const loadError = levelsError || skillsResult.error || indicatorsResult.error;
+  const [communityTree, templateTree] = await Promise.all([
+    loadCurriculumTree(supabase, communityId),
+    loadCurriculumTree(supabase, null),
+  ]);
+  const loadError = communityTree.error || templateTree.error;
 
   return (
     <main className="min-h-screen px-5 py-8 sm:px-8">
@@ -117,7 +67,12 @@ async function CurriculumContent({
           </p>
         ) : (
           <section className="mt-8">
-            <CurriculumManager canWrite={canWrite} communityId={communityId} levels={levels} />
+            {canWrite && templateTree.levels.length === 0 && (
+              <p className="mb-6 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
+                Belum ada template platform. Super Admin dapat menambah template melalui dashboard platform.
+              </p>
+            )}
+            <CurriculumManager canWrite={canWrite} communityId={communityId} levels={communityTree.levels} templates={templateTree.levels} />
           </section>
         )}
       </div>

@@ -20,6 +20,7 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 ## 3. Kurikulum
 1. Struktur: Level → Skill → Indikator. Semua diatur admin komunitas.
 2. **Template bawaan** dikelola Super Admin. Saat klub memilih template, sistem **menyalin** level, skill, dan indikatornya ke komunitas itu. Perubahan template sesudahnya tidak memengaruhi salinan klub.
+   - Saat ini satu level platform dan seluruh skill serta indikator turunannya dihitung sebagai satu template. Satu paket yang berisi beberapa level memerlukan perubahan skema.
 3. Admin dapat menduplikasi level, skill, atau indikator untuk mempercepat penyusunan.
 4. **Penguncian:** jika sebuah indikator sudah punya hasil penilaian, kolom `type`, `unit`, dan `direction` **tidak boleh diubah** (ubah nama dan target masih boleh, dengan peringatan bahwa status lama akan dihitung ulang). Untuk perubahan besar, buat indikator baru dan arsipkan yang lama.
 5. Indikator yang sudah punya hasil tidak boleh dihapus permanen (hanya diarsipkan). **(asumsi: perlu kolom arsip di migrasi berikutnya)**

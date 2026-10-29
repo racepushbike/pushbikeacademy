@@ -27,10 +27,17 @@ async function DashboardContent() {
 
   if (!userId) redirect("/login");
 
-  const { data: memberships, error } = await supabase
-    .from("memberships")
-    .select("community_id, role")
-    .eq("user_id", userId);
+  const [{ data: memberships, error }, { data: platformAdmin }] = await Promise.all([
+    supabase
+      .from("memberships")
+      .select("community_id, role")
+      .eq("user_id", userId),
+    supabase
+      .from("platform_admins")
+      .select("user_id")
+      .eq("user_id", userId)
+      .maybeSingle(),
+  ]);
 
   const communityIds = memberships?.map((membership) => membership.community_id) ?? [];
   const { data: communities } = communityIds.length > 0
@@ -49,11 +56,14 @@ async function DashboardContent() {
           <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href="/">
             Pushbike Academy
           </Link>
-          <form action={signOut}>
-            <button className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" type="submit">
-              Keluar
-            </button>
-          </form>
+          <div className="flex items-center gap-2">
+            {platformAdmin && <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/platform/templates">Template platform</Link>}
+            <form action={signOut}>
+              <button className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" type="submit">
+                Keluar
+              </button>
+            </form>
+          </div>
         </header>
 
         <section className="py-10 sm:py-14">

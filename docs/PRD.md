@@ -40,6 +40,14 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 - Rekomendasi latihan di rumah.
 - Unduh rapor PDF.
 
+Catatan implementasi MVP:
+- Super Admin mengelola template melalui halaman Template platform. Satu level platform beserta skill dan indikatornya adalah satu template.
+- Template awal belum diisi. Super Admin perlu memasukkan kurikulum yang akan dipakai komunitas.
+- Admin dan pelatih dapat mengelola catatan dan rekomendasi latihan. Catatan internal tidak tampil ke orang tua.
+- Rekomendasi dapat memakai pustaka latihan komunitas atau teks bebas. Pustaka dapat membatasi usia Rider.
+- Rapor memakai dialog cetak browser. Pengguna memilih “Simpan sebagai PDF”; pilihan rentang tanggal belum tersedia.
+- Indikator berpenilaian belum dapat diarsipkan. Kolom arsip perlu migrasi database terpisah.
+
 **Ditunda (setelah MVP)**
 - Pembayaran otomatis, notifikasi WhatsApp otomatis (MVP: tombol yang membuka WhatsApp dengan pesan siap kirim), pengumuman, inventori.
 - Koneksi ke RacePushbike.com (rider ID, hasil lomba, daftar race). Kolom `racepushbike_rider_id` di data Rider disiapkan dari awal.

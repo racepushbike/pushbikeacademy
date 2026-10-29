@@ -3,43 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
-
-export type IndicatorType = "score" | "checklist" | "rubric" | "measured";
-export type IndicatorDirection = "higher_better" | "lower_better";
-
-export type CurriculumIndicator = {
-  id: string;
-  name: string;
-  type: IndicatorType;
-  unit: string | null;
-  direction: IndicatorDirection;
-  target: number | null;
-  config: unknown;
-  sort_order: number;
-};
-
-export type CurriculumSkill = {
-  id: string;
-  name: string;
-  sort_order: number;
-  indicators: CurriculumIndicator[];
-};
-
-export type CurriculumLevel = {
-  id: string;
-  name: string;
-  sort_order: number;
-  skills: CurriculumSkill[];
-};
+import type { CurriculumIndicator, CurriculumLevel, CurriculumSkill, IndicatorDirection, IndicatorType } from "@/lib/curriculum";
+export type { CurriculumIndicator, CurriculumLevel, CurriculumSkill } from "@/lib/curriculum";
 
 type ManagerProps = {
-  communityId: string;
+  communityId: string | null;
   levels: CurriculumLevel[];
   canWrite: boolean;
+  templates?: CurriculumLevel[];
 };
 
 type LevelFormProps = {
-  communityId: string;
+  communityId: string | null;
   canWrite: boolean;
   level?: Pick<CurriculumLevel, "id" | "name" | "sort_order">;
   nextOrder: number;
@@ -48,7 +23,7 @@ type LevelFormProps = {
 };
 
 type SkillFormProps = {
-  communityId: string;
+  communityId: string | null;
   levelId: string;
   canWrite: boolean;
   skill?: Pick<CurriculumSkill, "id" | "name" | "sort_order">;
@@ -58,7 +33,7 @@ type SkillFormProps = {
 };
 
 type IndicatorFormProps = {
-  communityId: string;
+  communityId: string | null;
   skillId: string;
   canWrite: boolean;
   indicator?: CurriculumIndicator;
@@ -103,7 +78,9 @@ function LevelForm({ communityId, canWrite, level, nextOrder, onCancel, onSaved 
       const supabase = createClient();
       const values = { name: name.trim(), sort_order: Number(sortOrder) };
       const result = level
-        ? await supabase.from("levels").update(values).eq("community_id", communityId).eq("id", level.id)
+        ? communityId === null
+          ? await supabase.from("levels").update(values).eq("id", level.id).is("community_id", null)
+          : await supabase.from("levels").update(values).eq("community_id", communityId).eq("id", level.id)
         : await supabase.from("levels").insert({ ...values, community_id: communityId });
       if (result.error) {
         setErrorMessage("Level belum berhasil disimpan. Periksa nama dan urutannya.");
@@ -157,7 +134,9 @@ function SkillForm({ communityId, levelId, canWrite, skill, nextOrder, onCancel,
       const supabase = createClient();
       const values = { name: name.trim(), sort_order: Number(sortOrder) };
       const result = skill
-        ? await supabase.from("skills").update(values).eq("community_id", communityId).eq("id", skill.id)
+        ? communityId === null
+          ? await supabase.from("skills").update(values).eq("id", skill.id).is("community_id", null)
+          : await supabase.from("skills").update(values).eq("community_id", communityId).eq("id", skill.id)
         : await supabase.from("skills").insert({ ...values, community_id: communityId, level_id: levelId });
       if (result.error) {
         setErrorMessage("Skill belum berhasil disimpan. Periksa nama dan urutannya.");
@@ -258,7 +237,9 @@ function IndicatorForm({ communityId, skillId, canWrite, indicator, hasResults =
     try {
       const supabase = createClient();
       const result = indicator
-        ? await supabase.from("indicators").update(values).eq("community_id", communityId).eq("id", indicator.id)
+        ? communityId === null
+          ? await supabase.from("indicators").update(values).eq("id", indicator.id).is("community_id", null)
+          : await supabase.from("indicators").update(values).eq("community_id", communityId).eq("id", indicator.id)
         : await supabase.from("indicators").insert({ ...values, community_id: communityId, skill_id: skillId });
       if (result.error) {
         setErrorMessage("Indikator belum berhasil disimpan. Periksa data dan koneksi Supabase.");
@@ -356,7 +337,118 @@ function IndicatorForm({ communityId, skillId, canWrite, indicator, hasResults =
   );
 }
 
-export function CurriculumManager({ communityId, levels, canWrite }: ManagerProps) {
+function TemplateCopyForm({
+  communityId,
+  templates,
+  nextOrder,
+  canWrite,
+  onCopied,
+}: {
+  communityId: string;
+  templates: CurriculumLevel[];
+  nextOrder: number;
+  canWrite: boolean;
+  onCopied: () => void;
+}) {
+  const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isCopying, setIsCopying] = useState(false);
+  const selectedTemplate = templates.find((template) => template.id === templateId);
+
+  async function copyTemplate() {
+    if (!selectedTemplate) return;
+    if (!window.confirm(`Salin template “${selectedTemplate.name}” ke kurikulum komunitas?`)) return;
+    setErrorMessage("");
+    setIsCopying(true);
+    const supabase = createClient();
+    let copiedLevelId: string | null = null;
+    try {
+      const { data: copiedLevel, error: levelError } = await supabase
+        .from("levels")
+        .insert({
+          community_id: communityId,
+          name: selectedTemplate.name,
+          sort_order: nextOrder,
+          pass_rule: selectedTemplate.pass_rule ?? { type: "all_indicators" },
+        })
+        .select("id")
+        .single();
+      if (levelError || !copiedLevel) {
+        setErrorMessage("Template belum berhasil disalin. Periksa akses dan koneksi Supabase.");
+        return;
+      }
+      copiedLevelId = copiedLevel.id;
+
+      for (const templateSkill of selectedTemplate.skills) {
+        const { data: copiedSkill, error: skillError } = await supabase
+          .from("skills")
+          .insert({
+            community_id: communityId,
+            level_id: copiedLevel.id,
+            name: templateSkill.name,
+            sort_order: templateSkill.sort_order,
+          })
+          .select("id")
+          .single();
+        if (skillError || !copiedSkill) {
+          throw new Error("skill");
+        }
+
+        if (templateSkill.indicators.length > 0) {
+          const { error: indicatorsError } = await supabase.from("indicators").insert(
+            templateSkill.indicators.map((indicator) => ({
+              community_id: communityId,
+              skill_id: copiedSkill.id,
+              name: indicator.name,
+              type: indicator.type,
+              unit: indicator.unit,
+              direction: indicator.direction,
+              target: indicator.target,
+              config: indicator.config,
+              sort_order: indicator.sort_order,
+            })),
+          );
+          if (indicatorsError) throw new Error("indicators");
+        }
+      }
+
+      onCopied();
+    } catch {
+      if (copiedLevelId) {
+        const { error: rollbackError } = await supabase
+          .from("levels")
+          .delete()
+          .eq("community_id", communityId)
+          .eq("id", copiedLevelId);
+        setErrorMessage(rollbackError
+          ? "Penyalinan gagal dan pembersihan data parsial juga gagal. Hubungi admin sebelum mencoba lagi."
+          : "Template belum berhasil disalin. Data parsial sudah dibersihkan; coba lagi.");
+      } else {
+        setErrorMessage("Template belum berhasil disalin. Periksa akses dan koneksi Supabase.");
+      }
+    } finally {
+      setIsCopying(false);
+    }
+  }
+
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+      <h2 className="font-semibold">Salin template platform</h2>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">Level, skill, dan indikator tersalin sebagai data komunitas yang bisa diedit.</p>
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+        <select className={inputClassName} disabled={!canWrite || isCopying} onChange={(event) => setTemplateId(event.target.value)} value={templateId}>
+          {templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
+        </select>
+        <button className={primaryButtonClassName} disabled={!canWrite || isCopying || !selectedTemplate} onClick={copyTemplate} type="button">
+          {isCopying ? "Menyalin…" : "Salin ke komunitas"}
+        </button>
+      </div>
+      {errorMessage && <p aria-live="polite" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
+    </section>
+  );
+}
+
+export function CurriculumManager({ communityId, levels, canWrite, templates = [] }: ManagerProps) {
   const router = useRouter();
   const [editingLevelId, setEditingLevelId] = useState<string | null>(null);
   const [editingSkillId, setEditingSkillId] = useState<string | null>(null);
@@ -373,7 +465,7 @@ export function CurriculumManager({ communityId, levels, canWrite }: ManagerProp
   }
 
   async function removeLevel(level: CurriculumLevel) {
-    if (level.skills.length > 0) {
+    if (communityId !== null && level.skills.length > 0) {
       setErrorMessage("Kosongkan skill di level ini sebelum menghapus level.");
       return;
     }
@@ -381,21 +473,29 @@ export function CurriculumManager({ communityId, levels, canWrite }: ManagerProp
     setBusyId(level.id);
     try {
       const supabase = createClient();
-      const { count, error: checkError } = await supabase
-        .from("students")
-        .select("id", { count: "exact", head: true })
-        .eq("community_id", communityId)
-        .eq("current_level_id", level.id);
-      if (checkError) {
-        setErrorMessage("Penggunaan level belum dapat diperiksa. Level tidak dihapus.");
-        return;
+      if (communityId !== null) {
+        const { count, error: checkError } = await supabase
+          .from("students")
+          .select("id", { count: "exact", head: true })
+          .eq("community_id", communityId)
+          .eq("current_level_id", level.id);
+        if (checkError) {
+          setErrorMessage("Penggunaan level belum dapat diperiksa. Level tidak dihapus.");
+          return;
+        }
+        if ((count ?? 0) > 0) {
+          setErrorMessage("Level ini masih dipakai Rider. Pindahkan Rider ke level lain sebelum menghapusnya.");
+          return;
+        }
       }
-      if ((count ?? 0) > 0) {
-        setErrorMessage("Level ini masih dipakai Rider. Pindahkan Rider ke level lain sebelum menghapusnya.");
-        return;
-      }
-      if (!window.confirm(`Hapus level “${level.name}”?`)) return;
-      const { error } = await supabase.from("levels").delete().eq("community_id", communityId).eq("id", level.id);
+      const deleteMessage = communityId === null
+        ? `Hapus template level “${level.name}” beserta semua skill dan indikatornya?`
+        : `Hapus level “${level.name}”?`;
+      if (!window.confirm(deleteMessage)) return;
+      const deleteQuery = supabase.from("levels").delete().eq("id", level.id);
+      const { error } = communityId === null
+        ? await deleteQuery.is("community_id", null)
+        : await deleteQuery.eq("community_id", communityId);
       if (error) {
         setErrorMessage("Level belum berhasil dihapus. Coba lagi.");
         return;
@@ -409,15 +509,21 @@ export function CurriculumManager({ communityId, levels, canWrite }: ManagerProp
   }
 
   async function removeSkill(levelId: string, skill: CurriculumSkill) {
-    if (skill.indicators.length > 0) {
+    if (communityId !== null && skill.indicators.length > 0) {
       setErrorMessage("Kosongkan indikator di skill ini sebelum menghapus skill.");
       return;
     }
-    if (!window.confirm(`Hapus skill “${skill.name}”?`)) return;
+    const deleteMessage = communityId === null
+      ? `Hapus skill “${skill.name}” beserta indikatornya?`
+      : `Hapus skill “${skill.name}”?`;
+    if (!window.confirm(deleteMessage)) return;
     setErrorMessage("");
     setBusyId(skill.id);
     try {
-      const { error } = await createClient().from("skills").delete().eq("community_id", communityId).eq("level_id", levelId).eq("id", skill.id);
+      const deleteQuery = createClient().from("skills").delete().eq("level_id", levelId).eq("id", skill.id);
+      const { error } = communityId === null
+        ? await deleteQuery.is("community_id", null)
+        : await deleteQuery.eq("community_id", communityId);
       if (error) {
         setErrorMessage("Skill belum berhasil dihapus. Coba lagi.");
         return;
@@ -434,11 +540,13 @@ export function CurriculumManager({ communityId, levels, canWrite }: ManagerProp
     setErrorMessage("");
     setBusyId(indicator.id);
     try {
-      const { count, error } = await createClient()
+      const resultQuery = createClient()
         .from("assessment_results")
         .select("id", { count: "exact", head: true })
-        .eq("community_id", communityId)
         .eq("indicator_id", indicator.id);
+      const { count, error } = communityId === null
+        ? await resultQuery
+        : await resultQuery.eq("community_id", communityId);
       if (error) {
         setErrorMessage("Status hasil penilaian belum dapat diperiksa. Coba lagi.");
         return;
@@ -456,11 +564,13 @@ export function CurriculumManager({ communityId, levels, canWrite }: ManagerProp
     setErrorMessage("");
     setBusyId(indicator.id);
     try {
-      const { count, error: checkError } = await createClient()
+      const resultQuery = createClient()
         .from("assessment_results")
         .select("id", { count: "exact", head: true })
-        .eq("community_id", communityId)
         .eq("indicator_id", indicator.id);
+      const { count, error: checkError } = communityId === null
+        ? await resultQuery
+        : await resultQuery.eq("community_id", communityId);
       if (checkError) {
         setErrorMessage("Status hasil penilaian belum dapat diperiksa. Indikator tidak dihapus.");
         return;
@@ -470,7 +580,10 @@ export function CurriculumManager({ communityId, levels, canWrite }: ManagerProp
         return;
       }
       if (!window.confirm(`Hapus indikator “${indicator.name}”?`)) return;
-      const { error } = await createClient().from("indicators").delete().eq("community_id", communityId).eq("id", indicator.id);
+      const deleteQuery = createClient().from("indicators").delete().eq("id", indicator.id);
+      const { error } = communityId === null
+        ? await deleteQuery.is("community_id", null)
+        : await deleteQuery.eq("community_id", communityId);
       if (error) {
         setErrorMessage("Indikator belum berhasil dihapus. Coba lagi.");
         return;
@@ -487,6 +600,8 @@ export function CurriculumManager({ communityId, levels, canWrite }: ManagerProp
 
   return (
     <div className="space-y-6">
+      {communityId === null && <p className="rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Setiap level platform menjadi satu template yang dapat disalin komunitas beserta skill dan indikatornya.</p>}
+      {communityId !== null && templates.length > 0 && <TemplateCopyForm canWrite={canWrite} communityId={communityId} nextOrder={nextSortOrder(levels)} onCopied={() => router.refresh()} templates={templates} />}
       {canWrite && <LevelForm canWrite={canWrite} communityId={communityId} nextOrder={nextSortOrder(levels)} onSaved={saved} />}
       {errorMessage && <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
 

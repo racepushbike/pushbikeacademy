@@ -1,4 +1,5 @@
 import { ProgressAutoRefresh } from "@/components/progress-auto-refresh";
+import { ProgressReportButton } from "@/components/progress-report-button";
 
 export type ProgressResult = {
   id: string;
@@ -41,12 +42,32 @@ export type ProgressStudent = {
   currentLevelId: string | null;
 };
 
+export type ProgressNote = {
+  id: string;
+  body: string;
+  createdAt: string;
+};
+
+export type ProgressRecommendation = {
+  id: string;
+  customText: string | null;
+  note: string | null;
+  createdAt: string;
+  exercise: {
+    name: string;
+    description: string | null;
+    dosage: string | null;
+  } | null;
+};
+
 type ProgressViewProps = {
   communityId: string;
   students: ProgressStudent[];
   selectedStudent: ProgressStudent | null;
   levels: ProgressLevel[];
   results: ProgressResult[];
+  notes: ProgressNote[];
+  recommendations: ProgressRecommendation[];
 };
 
 type IndicatorStatus = "achieved" | "almost" | "not_yet" | "no_target";
@@ -138,7 +159,7 @@ function formatDate(value: string) {
   });
 }
 
-export function ProgressView({ communityId, students, selectedStudent, levels, results }: ProgressViewProps) {
+export function ProgressView({ communityId, students, selectedStudent, levels, results, notes, recommendations }: ProgressViewProps) {
   const currentLevel = levels.find((level) => level.id === selectedStudent?.currentLevelId) ?? null;
   const currentLevelIndicators = currentLevel?.skills.flatMap((skill) => skill.indicators) ?? [];
   const achievedCount = currentLevelIndicators.filter((indicator) =>
@@ -171,7 +192,7 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
         latestResult={latestStudentResult}
         studentId={selectedStudent.id}
       />
-      <form action={`/communities/${communityId}/progress`} className="flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-5" method="get">
+      <form action={`/communities/${communityId}/progress`} className="print-hidden flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-5" method="get">
         <label className="grid min-w-56 flex-1 gap-2 text-sm font-medium">
           Pilih Rider
           <select className="h-11 rounded-xl border border-input bg-background px-4" defaultValue={selectedStudent.id} name="student">
@@ -185,6 +206,7 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
         </button>
       </form>
       <p className="-mt-5 px-1 text-xs text-muted-foreground">Progres diperbarui otomatis saat penilaian baru masuk.</p>
+      <ProgressReportButton />
 
       <section aria-labelledby="level-progress-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -287,6 +309,36 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
         ) : (
           <p className="mt-4 rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">Kurikulum komunitas belum tersedia.</p>
         )}
+      </section>
+
+      <section aria-labelledby="coach-notes-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <h2 className="text-xl font-semibold" id="coach-notes-heading">Catatan pelatih</h2>
+        {notes.length > 0 ? (
+          <div className="mt-4 space-y-3">
+            {notes.map((note) => <article className="rounded-xl border border-border p-4" key={note.id}>
+              <p className="whitespace-pre-wrap text-sm leading-6">{note.body}</p>
+              <time className="mt-2 block text-xs text-muted-foreground" dateTime={note.createdAt}>{formatDate(note.createdAt)}</time>
+            </article>)}
+          </div>
+        ) : <p className="mt-3 text-sm text-muted-foreground">Belum ada catatan yang dibagikan pelatih.</p>}
+      </section>
+
+      <section aria-labelledby="home-exercises-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <h2 className="text-xl font-semibold" id="home-exercises-heading">Latihan di rumah</h2>
+        {recommendations.length > 0 ? (
+          <div className="mt-4 space-y-3">
+            {recommendations.map((recommendation) => <article className="rounded-xl border border-border p-4" key={recommendation.id}>
+              <h3 className="font-semibold">{recommendation.exercise?.name ?? recommendation.customText ?? "Latihan"}</h3>
+              {recommendation.exercise?.description && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{recommendation.exercise.description}</p>}
+              {recommendation.exercise?.dosage && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">Dosis: {recommendation.exercise.dosage}</p>}
+              {recommendation.note && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{recommendation.note}</p>}
+              <time className="mt-3 block text-xs text-muted-foreground" dateTime={recommendation.createdAt}>{formatDate(recommendation.createdAt)}</time>
+            </article>)}
+          </div>
+        ) : <p className="mt-3 text-sm text-muted-foreground">Belum ada rekomendasi latihan.</p>}
+        <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+          Latihan sebaiknya didampingi orang tua dan disesuaikan dengan kondisi anak.
+        </p>
       </section>
     </div>
   );

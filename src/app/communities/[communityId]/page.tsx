@@ -127,6 +127,10 @@ async function CommunityContent({
                       <span className="block font-medium">Penilaian</span>
                       <span className="mt-1 block text-sm text-muted-foreground">Catat dan koreksi hasil kemampuan Rider.</span>
                     </Link>
+                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/coaching`}>
+                      <span className="block font-medium">Catatan dan latihan</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">Kelola catatan dan rekomendasi latihan Rider.</span>
+                    </Link>
                   </>
                 )}
                 {canViewBilling && (

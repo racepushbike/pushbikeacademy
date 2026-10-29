@@ -7,6 +7,8 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 ## Prinsip desain
 1. **Multi-tenant satu database.** Setiap tabel data klub punya kolom `community_id` (NOT NULL). Kolom ini sengaja diulang di tabel anak (absensi, nilai, dll.) agar aturan RLS sederhana dan cepat, tanpa join berantai.
 2. **Template bawaan:** `levels`, `skills`, `indicators`, `exercises` boleh `community_id = NULL`. Artinya template platform, hanya Super Admin yang boleh mengubah. Klub memakai template dengan **menyalin** isinya ke komunitasnya (salinan punya `community_id` sendiri).
+   - UI saat ini memakai satu level platform beserta skill dan indikator turunannya sebagai satu template. Pengelompokan beberapa level dalam satu paket belum tersedia.
+   - Super Admin ditetapkan manual di `platform_admins`; belum ada UI untuk menetapkan akun Super Admin.
 3. **Konsistensi tenant:** baris anak harus satu `community_id` dengan induknya (misal `indicators.community_id` = `skills.community_id`). `students.parent_user_id` juga harus anggota berperan `parent` pada komunitas yang sama. Dijaga lewat trigger atau pengecekan di fungsi yang menyalin/membuat data. Wajib ada tes untuk ini.
 4. **Tanpa hapus permanen untuk Rider:** pakai `students.is_active = false`.
 5. Semua tabel memakai UUID.

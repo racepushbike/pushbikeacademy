@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ProgressView, type ProgressLevel, type ProgressResult, type ProgressStudent } from "@/components/progress-view";
+import { ProgressView, type ProgressLevel, type ProgressNote, type ProgressRecommendation, type ProgressResult, type ProgressStudent } from "@/components/progress-view";
 import { requireCommunityParent } from "@/lib/communities/parent";
 
 export const metadata: Metadata = {
@@ -41,6 +41,8 @@ async function ProgressContent({ params, searchParams }: PageProps) {
 
   let levels: ProgressLevel[] = [];
   let results: ProgressResult[] = [];
+  let notes: ProgressNote[] = [];
+  let recommendations: ProgressRecommendation[] = [];
   let loadError: unknown = studentsError;
 
   if (selectedStudent && !studentsError) {
@@ -132,7 +134,53 @@ async function ProgressContent({ params, searchParams }: PageProps) {
       if (!resultRows || resultRows.length < pageSize) break;
     }
     results = resultPages;
-    loadError = loadError || levelsError || skillResult.error || indicatorResult.error;
+
+    const [notesResult, recommendationsResult] = await Promise.all([
+      supabase
+        .from("coach_notes")
+        .select("id, body, created_at")
+        .eq("community_id", communityId)
+        .eq("student_id", selectedStudent.id)
+        .eq("visible_to_parent", true)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("exercise_recommendations")
+        .select("id, exercise_id, custom_text, note, created_at")
+        .eq("community_id", communityId)
+        .eq("student_id", selectedStudent.id)
+        .order("created_at", { ascending: false }),
+    ]);
+    const exerciseIds = [...new Set((recommendationsResult.data ?? [])
+      .map((recommendation) => recommendation.exercise_id)
+      .filter((id): id is string => Boolean(id)))];
+    const exercisesResult = exerciseIds.length > 0
+      ? await supabase
+        .from("exercises")
+        .select("id, name, description, dosage")
+        .in("id", exerciseIds)
+      : { data: [], error: null };
+    const exerciseById = new Map((exercisesResult.data ?? []).map((exercise) => [exercise.id, exercise]));
+    notes = (notesResult.data ?? []).map((note) => ({
+      id: note.id,
+      body: note.body,
+      createdAt: note.created_at,
+    }));
+    recommendations = (recommendationsResult.data ?? []).map((recommendation) => {
+      const exercise = recommendation.exercise_id ? exerciseById.get(recommendation.exercise_id) : undefined;
+      return {
+        id: recommendation.id,
+        customText: recommendation.custom_text,
+        note: recommendation.note,
+        createdAt: recommendation.created_at,
+        exercise: exercise ? {
+          name: exercise.name,
+          description: exercise.description,
+          dosage: exercise.dosage,
+        } : null,
+      };
+    });
+    loadError = loadError || levelsError || skillResult.error || indicatorResult.error
+      || notesResult.error || recommendationsResult.error || exercisesResult.error;
   }
 
   return (
@@ -159,7 +207,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
           </p>
         ) : (
           <section className="mt-8">
-            <ProgressView communityId={communityId} levels={levels} results={results} selectedStudent={selectedStudent} students={students} />
+            <ProgressView communityId={communityId} levels={levels} notes={notes} recommendations={recommendations} results={results} selectedStudent={selectedStudent} students={students} />
           </section>
         )}
       </div>

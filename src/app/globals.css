@@ -128,3 +128,29 @@
     @apply font-sans;
   }
 }
+
+@media print {
+  body {
+    background: white !important;
+    color: #111827 !important;
+  }
+
+  .print-hidden {
+    display: none !important;
+  }
+
+  main {
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+
+  details,
+  article {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  summary {
+    list-style: none;
+  }
+}
