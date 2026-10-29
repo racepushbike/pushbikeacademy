@@ -1,6 +1,6 @@
 begin;
 
-select plan(19);
+select plan(24);
 
 insert into auth.users (id, email, aud, role, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -12,7 +12,8 @@ values
   ('10000000-0000-0000-0000-000000000006', 'parent-b@test.invalid', 'authenticated', 'authenticated', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
   ('10000000-0000-0000-0000-000000000007', 'parent-ab@test.invalid', 'authenticated', 'authenticated', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
   ('10000000-0000-0000-0000-000000000008', 'coach-a2@test.invalid', 'authenticated', 'authenticated', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
-  ('10000000-0000-0000-0000-000000000009', 'creator@test.invalid', 'authenticated', 'authenticated', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now());
+  ('10000000-0000-0000-0000-000000000009', 'creator@test.invalid', 'authenticated', 'authenticated', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
+  ('10000000-0000-0000-0000-000000000010', 'coach-new@test.invalid', 'authenticated', 'authenticated', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now());
 
 insert into public.communities (id, name, slug)
 values
@@ -73,6 +74,23 @@ select ok(not pg_catalog.has_table_privilege('authenticated', 'public.students',
 
 set local role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+select is(
+  public.link_community_member('20000000-0000-0000-0000-000000000001', 'coach-new@test.invalid', 'coach')::text,
+  '10000000-0000-0000-0000-000000000010',
+  'Admin menautkan akun terdaftar sebagai pelatih komunitasnya'
+);
+select is((select count(*) from public.memberships where community_id = '20000000-0000-0000-0000-000000000001' and user_id = '10000000-0000-0000-0000-000000000010' and role = 'coach'), 1::bigint, 'Akun tertaut mendapat peran pelatih');
+do $$
+begin
+  begin
+    perform public.link_community_member('20000000-0000-0000-0000-000000000001', 'coach-new@test.invalid', 'admin');
+    raise exception 'Community admins must not grant the admin role through member linking.';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$$;
+select pass('RPC penautan tidak dapat membuat admin komunitas');
 do $$
 begin
   begin
@@ -125,6 +143,17 @@ update public.invoices set status = 'paid' where title = 'Iuran A1';
 select is((select status::text from public.invoices where title = 'Iuran A1'), 'unpaid', 'Komunitas expired menolak perubahan');
 
 select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
+do $$
+begin
+  begin
+    perform public.link_community_member('20000000-0000-0000-0000-000000000001', 'coach-new@test.invalid', 'coach');
+    raise exception 'A community admin must not link members to a different community.';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$$;
+select pass('Admin komunitas B tidak dapat menautkan anggota ke komunitas A');
 select is((select count(*) from public.communities), 0::bigint, 'Komunitas suspended tidak terlihat bagi anggota');
 
 select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000009', true);
@@ -133,6 +162,22 @@ select is((select count(*) from public.memberships m join public.communities c o
 select is((select trial_ends_at - trial_started_at from public.communities where slug = 'komunitas-uji'), interval '30 days', 'Trial dimulai 30 hari');
 
 reset role;
+do $$
+begin
+  begin
+    insert into public.students (community_id, parent_user_id, name)
+    values (
+      '20000000-0000-0000-0000-000000000001',
+      '10000000-0000-0000-0000-000000000006',
+      'Peserta tanpa tautan sah'
+    );
+    raise exception 'A parent from another community must not be linked to this student.';
+  exception when check_violation then
+    null;
+  end;
+end;
+$$;
+select pass('Akun orang tua harus menjadi anggota komunitas yang sama');
 do $$
 begin
   begin

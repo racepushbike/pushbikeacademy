@@ -15,7 +15,7 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 1. Satu akun boleh punya peran berbeda di komunitas berbeda, dan lebih dari satu peran di satu komunitas (misal coach sekaligus parent).
 2. Orang tua dapat memiliki beberapa anak dan bergabung ke beberapa komunitas.
 3. Anak tidak punya akun login; semua akses lewat akun orang tua.
-4. Anak dapat dibuat admin sebelum orang tuanya punya akun (`parent_user_id` kosong), lalu ditautkan ketika orang tua mendaftar dan diterima admin. **(asumsi: tautan lewat undangan/kode dari admin)**
+4. Anak dapat dibuat admin sebelum orang tuanya punya akun (`parent_user_id` kosong), lalu ditautkan setelah orang tua mendaftar. Admin menautkan akun yang sudah terdaftar memakai email; MVP tidak mengirim undangan email. Pelatih juga harus mendaftar lebih dulu sebelum ditautkan ke komunitas.
 
 ## 3. Kurikulum
 1. Struktur: Level → Skill → Indikator. Semua diatur admin komunitas.

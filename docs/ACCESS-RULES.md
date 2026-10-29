@@ -14,6 +14,7 @@ Kode aksi: **R** = baca, **C** = tambah, **U** = ubah, **D** = hapus, **–** = 
 - `is_parent_of(student_id)`: `students.parent_user_id` = pengguna saat ini.
 - `coaches_student(student_id)`: anak itu terdaftar di kelas yang diampu pengguna saat ini.
 - `community_writable(community_id)`: status komunitas `trial` atau `active` dan `trial_ends_at` belum lewat (kecuali status `active`). Dipakai untuk semua operasi tulis.
+- `link_community_member(community_id, email, role)`: admin komunitas menautkan akun yang sudah terdaftar sebagai `coach` atau `parent`; tidak dapat membuat Super Admin.
 Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tidak boleh membocorkan data.
 
 ## Aturan global
@@ -46,8 +47,10 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 - **Orang tua** tidak pernah melihat data anak lain, daftar peserta komunitas, tagihan anak lain, atau catatan dengan `visible_to_parent = false`.
 - Data peserta tidak dihapus permanen. Admin dan Super Admin menonaktifkan peserta dengan `is_active = false`.
 - **Orang tua tidak boleh mengubah** apa pun selain profilnya sendiri (MVP).
+- `students.parent_user_id` hanya boleh menunjuk akun dengan peran `parent` pada komunitas yang sama.
 - **Coach** hanya mengakses anak yang terdaftar di kelas yang dia ampu. (Asumsi, lihat bagian konfirmasi.)
 - **Pendaftar komunitas baru:** pengguna yang membuat komunitas otomatis jadi `admin` komunitas itu, lewat fungsi database khusus (bukan insert langsung ke `memberships`).
+- **Pelatih dan orang tua:** akun dibuat lebih dulu lewat pendaftaran biasa, lalu admin menautkannya memakai email. MVP ini tidak mengirim undangan email.
 - **Tautan RacePushbike (nanti):** `students.racepushbike_rider_id` hanya boleh diisi atas persetujuan orang tua.
 - Kolom sensitif (`communities.status`, `trial_ends_at`, `plan`) hanya bisa diubah Super Admin atau fungsi sistem.
 

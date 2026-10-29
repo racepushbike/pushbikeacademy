@@ -33,7 +33,7 @@ async function CommunityContent({
   const userId = authData?.claims.sub;
   if (!userId) redirect("/login");
 
-  const [{ data: community }, { data: membership }] = await Promise.all([
+  const [{ data: community }, { data: memberships }] = await Promise.all([
     supabase
       .from("communities")
       .select("id, name, slug, status, trial_started_at, trial_ends_at")
@@ -44,11 +44,11 @@ async function CommunityContent({
       .select("role")
       .eq("community_id", communityId)
       .eq("user_id", userId)
-      .limit(1)
-      .maybeSingle(),
   ]);
 
-  if (!community || !membership) notFound();
+  if (!community || !memberships?.length) notFound();
+  const isAdmin = memberships.some((membership) => membership.role === "admin");
+  const roles = memberships.map((membership) => membership.role).join(", ");
 
   const trialState = getTrialState(community.status as CommunityStatus, community.trial_ends_at);
 
@@ -76,7 +76,7 @@ async function CommunityContent({
           <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{community.name}</h1>
           <div className="mt-4 flex flex-wrap gap-2 text-sm">
             <span className="rounded-full bg-muted px-3 py-1.5 font-medium capitalize text-muted-foreground">
-              Peran: {membership.role}
+              Peran: {roles}
             </span>
             <span className="rounded-full bg-muted px-3 py-1.5 font-medium text-muted-foreground">
               {trialState.label}
@@ -90,10 +90,22 @@ async function CommunityContent({
           )}
 
           <div className="mt-10 rounded-2xl border border-border bg-card p-6 sm:p-8">
-            <h2 className="text-lg font-semibold">Fondasi komunitas siap</h2>
+            <h2 className="text-lg font-semibold">Operasional akademi</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Login, peran, isolasi data, dan masa trial sudah terhubung. Fitur operasional akademi akan ditambahkan pada fase berikutnya.
+              Kelola peserta dan kelas komunitas. Absensi menyusul.
             </p>
+            {isAdmin && (
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/students`}>
+                  <span className="block font-medium">Peserta</span>
+                  <span className="mt-1 block text-sm text-muted-foreground">Tambah, ubah, dan nonaktifkan peserta.</span>
+                </Link>
+                <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/classes`}>
+                  <span className="block font-medium">Kelas</span>
+                  <span className="mt-1 block text-sm text-muted-foreground">Atur jadwal, pelatih, dan daftar peserta kelas.</span>
+                </Link>
+              </div>
+            )}
             <p className="mt-6 text-xs text-muted-foreground">
               Trial dimulai {new Date(community.trial_started_at).toLocaleDateString("id-ID")}.
             </p>

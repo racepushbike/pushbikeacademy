@@ -1,0 +1,122 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { ClassManager, type ClassRecord, type CoachOption, type EnrollmentRecord, type StudentOption } from "@/components/class-manager";
+import { CommunityMemberLinkForm } from "@/components/community-member-link-form";
+import { requireCommunityAdmin } from "@/lib/communities/admin";
+
+export const metadata: Metadata = {
+  title: "Kelas | Pushbike Academy",
+};
+
+export default function ClassesPage({
+  params,
+}: {
+  params: Promise<{ communityId: string }>;
+}) {
+  return (
+    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat kelas…</p></main>}>
+      <ClassesContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ClassesContent({
+  params,
+}: {
+  params: Promise<{ communityId: string }>;
+}) {
+  const { communityId } = await params;
+  const { supabase, community, canWrite } = await requireCommunityAdmin(communityId);
+  const [
+    { data: classes, error: classesError },
+    { data: coachMemberships, error: coachesError },
+    { data: students, error: studentsError },
+    { data: enrollments, error: enrollmentsError },
+  ] = await Promise.all([
+    supabase
+      .from("classes")
+      .select("id, name, schedule, location, capacity, coach_user_id")
+      .eq("community_id", communityId)
+      .order("name"),
+    supabase
+      .from("memberships")
+      .select("user_id")
+      .eq("community_id", communityId)
+      .eq("role", "coach"),
+    supabase
+      .from("students")
+      .select("id, name, is_active")
+      .eq("community_id", communityId)
+      .order("name"),
+    supabase
+      .from("enrollments")
+      .select("class_id, student_id")
+      .eq("community_id", communityId),
+  ]);
+
+  const coachIds = coachMemberships?.map((membership) => membership.user_id) ?? [];
+  const { data: coachProfiles, error: profilesError } = coachIds.length > 0
+    ? await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", coachIds)
+      .order("full_name")
+    : { data: [], error: null };
+
+  const coachOptions: CoachOption[] = (coachProfiles ?? []).map((profile) => ({
+    id: profile.id,
+    name: profile.full_name || "Pelatih",
+  }));
+  const classRecords: ClassRecord[] = classes ?? [];
+  const studentOptions: StudentOption[] = students ?? [];
+  const enrollmentRecords: EnrollmentRecord[] = enrollments ?? [];
+  const loadError = classesError || coachesError || studentsError || enrollmentsError || profilesError;
+
+  return (
+    <main className="min-h-screen px-5 py-8 sm:px-8">
+      <div className="mx-auto max-w-5xl">
+        <header className="border-b border-border pb-6">
+          <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
+            {community.name}
+          </Link>
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-primary">Operasional komunitas</p>
+              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Kelas</h1>
+            </div>
+            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>
+              Kembali ke komunitas
+            </Link>
+          </div>
+        </header>
+
+        {!canWrite && (
+          <p className="mt-6 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+            Komunitas dalam mode baca saja. Data kelas tetap bisa dilihat.
+          </p>
+        )}
+
+        {loadError ? (
+          <p className="mt-8 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            Data kelas belum dapat dimuat. Coba muat ulang halaman.
+          </p>
+        ) : (
+          <section className="mt-8 space-y-6">
+            {canWrite && (
+              <CommunityMemberLinkForm canWrite={canWrite} communityId={communityId} role="coach" />
+            )}
+            <ClassManager
+              canWrite={canWrite}
+              classes={classRecords}
+              coaches={coachOptions}
+              communityId={communityId}
+              enrollments={enrollmentRecords}
+              students={studentOptions}
+            />
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}
