@@ -49,7 +49,7 @@ async function StudentsContent({
     supabase
       .from("students")
       .select(
-        "id, name, birth_date, gender, photo_path, emergency_contact_name, emergency_contact_phone, medical_notes, plate_number, bike_size, current_level_id, parent_user_id, is_active",
+        "id, name, birth_date, gender, photo_path, emergency_contact_name, emergency_contact_phone, medical_notes, plate_number, current_level_id, parent_user_id, is_active",
       )
       .eq("community_id", communityId)
       .order("name"),
@@ -149,7 +149,6 @@ async function StudentsContent({
         typeof row.emergency_contact_phone === "string" ? row.emergency_contact_phone : null,
       medical_notes: typeof row.medical_notes === "string" ? row.medical_notes : null,
       plate_number: typeof row.plate_number === "string" ? row.plate_number : null,
-      bike_size: typeof row.bike_size === "string" ? row.bike_size : null,
       current_level_id: typeof row.current_level_id === "string" ? row.current_level_id : null,
       parent_user_id: typeof row.parent_user_id === "string" ? row.parent_user_id : null,
       is_active: Boolean(row.is_active),

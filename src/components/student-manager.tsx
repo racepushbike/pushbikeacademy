@@ -18,7 +18,6 @@ export type StudentRecord = {
   emergency_contact_phone: string | null;
   medical_notes: string | null;
   plate_number: string | null;
-  bike_size: string | null;
   current_level_id: string | null;
   parent_user_id: string | null;
   is_active: boolean;
@@ -189,7 +188,6 @@ function StudentForm({
   const [gender, setGender] = useState(student?.gender ?? "");
   const [currentLevelId, setCurrentLevelId] = useState(student?.current_level_id ?? "");
   const [plateNumber, setPlateNumber] = useState(student?.plate_number ?? "");
-  const [bikeSize, setBikeSize] = useState(student?.bike_size ?? "");
   const [emergencyName, setEmergencyName] = useState(student?.emergency_contact_name ?? "");
   const [emergencyPhone, setEmergencyPhone] = useState(student?.emergency_contact_phone ?? "");
   const [medicalNotes, setMedicalNotes] = useState(student?.medical_notes ?? "");
@@ -243,7 +241,6 @@ function StudentForm({
     setGender("");
     setCurrentLevelId("");
     setPlateNumber("");
-    setBikeSize("");
     setEmergencyName("");
     setEmergencyPhone("");
     setMedicalNotes("");
@@ -270,7 +267,6 @@ function StudentForm({
       gender: gender || null,
       current_level_id: currentLevelId || null,
       plate_number: plateNumber.trim() || null,
-      bike_size: bikeSize.trim() || null,
       emergency_contact_name: emergencyName.trim() || null,
       emergency_contact_phone: emergencyPhone.trim() || null,
       medical_notes: medicalNotes.trim() || null,
@@ -459,7 +455,7 @@ function StudentForm({
           </select>
         </label>
 
-        <label className="block space-y-2 text-sm font-medium">
+        <label className="block space-y-2 text-sm font-medium sm:col-span-2">
           Nomor plat (number plate) <span className="font-normal text-muted-foreground">(opsional)</span>
           <input
             autoComplete="off"
@@ -469,19 +465,6 @@ function StudentForm({
             onChange={(event) => setPlateNumber(event.target.value)}
             placeholder="Contoh: 07 atau 128"
             value={plateNumber}
-          />
-        </label>
-
-        <label className="block space-y-2 text-sm font-medium">
-          Ukuran sepeda / catatan gear <span className="font-normal text-muted-foreground">(opsional)</span>
-          <input
-            autoComplete="off"
-            className="h-11 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
-            disabled={!canWrite || isSubmitting}
-            maxLength={60}
-            onChange={(event) => setBikeSize(event.target.value)}
-            placeholder="Contoh: 12 inch"
-            value={bikeSize}
           />
         </label>
       </div>
@@ -814,7 +797,6 @@ export function StudentManager({
                           </span>
                           {ageLabel && <span>Lahir: {ageLabel}</span>}
                           {genderLabel && <span>{genderLabel}</span>}
-                          {student.bike_size && <span>Sepeda: {student.bike_size}</span>}
                         </div>
 
                         {(student.emergency_contact_name || student.emergency_contact_phone || student.medical_notes) && (

@@ -43,7 +43,7 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 ### Rider, kelas, absensi
 | Tabel | Isi |
 |---|---|
-| `students` | Rider (anak): `name`, `birth_date`, `gender`, `photo_path`, `emergency_contact_name`, `emergency_contact_phone`, `medical_notes`, `plate_number`, `bike_size`, `parent_user_id`, `current_level_id`, `racepushbike_rider_id`, `is_active` |
+| `students` | Rider (anak): `name`, `birth_date`, `gender`, `photo_path`, `emergency_contact_name`, `emergency_contact_phone`, `medical_notes`, `plate_number`, `parent_user_id`, `current_level_id`, `racepushbike_rider_id`, `is_active` |
 | `classes` | Kelas: `coach_user_id`, `name`, `schedule`, `location`, `capacity` |
 | `enrollments` | Rider terdaftar di kelas (unik per anak dan kelas) |
 | `sessions` | Pertemuan kelas pada tanggal tertentu (unik per kelas dan tanggal) |
