@@ -1,7 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
-import { archivePlatformCommunity, restoreArchivedCommunity, updatePlatformCommunity, type CommunityControlState } from "./actions";
+import {
+  archivePlatformCommunity,
+  restoreArchivedCommunity,
+  togglePublicRegistrationApproval,
+  updatePlatformCommunity,
+  type CommunityControlState,
+} from "./actions";
 
 const initialState: CommunityControlState = { ok: false, message: "" };
 
@@ -14,6 +20,8 @@ type PlatformCommunity = {
   trial_ends_at: string;
   created_at: string;
   archived_at: string | null;
+  approved_at: string | null;
+  public_registration_enabled: boolean;
   count: number;
   adminNames: string[];
 };
@@ -22,6 +30,7 @@ export function CommunityControl({ community, plans }: { community: PlatformComm
   const [state, formAction, pending] = useActionState(updatePlatformCommunity, initialState);
   const [restoreState, restoreAction, isRestoring] = useActionState(restoreArchivedCommunity, initialState);
   const [archiveState, archiveAction, isArchiving] = useActionState(archivePlatformCommunity, initialState);
+  const [approvalState, approvalAction, isUpdatingApproval] = useActionState(togglePublicRegistrationApproval, initialState);
   const trialEndDate = new Date(community.trial_ends_at).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const statusLabel = {
     trial: "Trial",
@@ -41,6 +50,9 @@ export function CommunityControl({ community, plans }: { community: PlatformComm
             <span className="rounded-full bg-muted px-3 py-1 font-medium">Paket: {community.plan}</span>
             <span className="rounded-full bg-muted px-3 py-1 font-medium">Berakhir: {new Date(community.trial_ends_at).toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" })}</span>
             <span className="rounded-full bg-muted px-3 py-1 font-medium">{community.count} anggota</span>
+            <span className={`rounded-full px-3 py-1 font-medium ${community.approved_at ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200" : "bg-muted text-muted-foreground"}`}>
+              {community.approved_at ? "Pendaftaran publik: Disetujui" : "Pendaftaran publik: Belum disetujui"}
+            </span>
           </div>
           <p className="mt-3 text-sm text-muted-foreground">Admin: {community.adminNames.length > 0 ? community.adminNames.join(", ") : "Belum ada admin komunitas"}</p>
         </div>
@@ -86,13 +98,42 @@ export function CommunityControl({ community, plans }: { community: PlatformComm
         </div>
       </form>
 
-      <form action={formAction} className="mt-3">
-        <input name="communityId" type="hidden" value={community.id} />
-        <input name="operation" type="hidden" value="extend_trial" />
-        <button className="min-h-10 rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted disabled:opacity-60" disabled={pending || community.status === "suspended" || community.status === "active"} type="submit">
-          Perpanjang trial 30 hari
-        </button>
-      </form>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <form action={formAction}>
+          <input name="communityId" type="hidden" value={community.id} />
+          <input name="operation" type="hidden" value="extend_trial" />
+          <button className="min-h-10 rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted disabled:opacity-60" disabled={pending || community.status === "suspended" || community.status === "active"} type="submit">
+            Perpanjang trial 30 hari
+          </button>
+        </form>
+        <form
+          action={approvalAction}
+          onSubmit={(event) => {
+            if (community.approved_at && !window.confirm(`Cabut persetujuan pendaftaran publik ${community.name}? Pendaftaran mandiri akan dinonaktifkan.`)) {
+              event.preventDefault();
+            }
+          }}
+        >
+          <input name="communityId" type="hidden" value={community.id} />
+          <input name="approve" type="hidden" value={community.approved_at ? "false" : "true"} />
+          <button
+            className={`min-h-10 rounded-xl border px-4 text-sm font-medium transition disabled:opacity-60 ${
+              community.approved_at
+                ? "border-border hover:bg-muted"
+                : "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15"
+            }`}
+            disabled={isUpdatingApproval}
+            type="submit"
+          >
+            {isUpdatingApproval
+              ? "Memproses…"
+              : community.approved_at
+                ? "Cabut persetujuan pendaftaran publik"
+                : "Setujui pendaftaran publik"}
+          </button>
+        </form>
+      </div>
+      {approvalState.message && <p aria-live="polite" className={`mt-3 rounded-xl px-4 py-3 text-sm ${approvalState.ok ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" : "bg-destructive/10 text-destructive"}`}>{approvalState.message}</p>}
       <form action={archiveAction} className="mt-3" onSubmit={(event) => {
         if (!window.confirm(`Arsipkan ${community.name}? Semua anggota kehilangan akses, tetapi data tetap tersimpan.`)) event.preventDefault();
       }}>

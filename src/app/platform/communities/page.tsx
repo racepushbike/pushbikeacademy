@@ -23,7 +23,7 @@ async function PlatformCommunitiesContent() {
   const [{ data: communities, error }, { data: memberships }, { data: requests }, { data: plans }] = await Promise.all([
     supabase
       .from("communities")
-      .select("id, name, slug, status, plan, trial_ends_at, created_at, archived_at")
+      .select("id, name, slug, status, plan, trial_ends_at, created_at, archived_at, approved_at, public_registration_enabled")
       .order("created_at", { ascending: false }),
     supabase.from("memberships").select("community_id, user_id, role"),
     supabase.from("subscription_plan_requests").select("id, community_id, requested_plan, created_at").eq("status", "pending").order("created_at"),

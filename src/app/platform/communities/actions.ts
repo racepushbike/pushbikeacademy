@@ -137,6 +137,39 @@ export async function archivePlatformCommunity(
   return { ok: true, message: "Komunitas diarsipkan. Semua data tetap tersimpan." };
 }
 
+export async function togglePublicRegistrationApproval(
+  _previousState: CommunityControlState,
+  formData: FormData,
+): Promise<CommunityControlState> {
+  const communityId = String(formData.get("communityId") ?? "").trim();
+  const approve = formData.get("approve") === "true";
+  if (!isUuid(communityId)) return { ok: false, message: "Komunitas tidak valid." };
+
+  const { supabase, userId } = await requirePlatformAdmin();
+  const payload = approve
+    ? { approved_at: new Date().toISOString(), approved_by: userId }
+    : { approved_at: null, approved_by: null, public_registration_enabled: false };
+
+  const { error } = await supabase
+    .from("communities")
+    .update(payload)
+    .eq("id", communityId);
+
+  if (error) {
+    return { ok: false, message: "Status persetujuan pendaftaran publik belum berhasil diperbarui." };
+  }
+
+  revalidatePath("/platform/communities");
+  revalidatePath(`/communities/${communityId}`);
+  revalidatePath(`/communities/${communityId}/registrations`);
+  return {
+    ok: true,
+    message: approve
+      ? "Pendaftaran publik disetujui. Admin komunitas sekarang dapat mengaktifkan pendaftaran mandiri."
+      : "Persetujuan pendaftaran publik dicabut.",
+  };
+}
+
 function isCommunityStatus(value: string): value is "trial" | "active" | "expired" | "suspended" {
   return value === "trial" || value === "active" || value === "expired" || value === "suspended";
 }

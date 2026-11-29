@@ -57,7 +57,11 @@ export function RegistrationAdminManager({
       .eq("id", communityId);
 
     if (err) {
-      setError(err.message);
+      setError(
+        err.message.includes("Public registration requires platform approval")
+          ? "Pendaftaran mandiri memerlukan persetujuan Super Admin platform terlebih dahulu. Hubungi pengelola platform untuk menyetujui komunitas ini."
+          : err.message,
+      );
     } else {
       setMessage(
         !publicRegistrationEnabled
