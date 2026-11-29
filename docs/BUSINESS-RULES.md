@@ -10,7 +10,14 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 5. `active` tidak punya batas waktu di MVP (pembayaran langganan otomatis ditunda).
 6. Pengingat trial H-7, H-3, H-1 kepada admin komunitas: ditunda setelah MVP. Sementara itu, tampilkan **banner sisa hari trial** di aplikasi.
 7. Perpanjangan dari `expired` ke `trial` atau `active` memulihkan akses tulis seketika.
-8. Paket awal: `trial` tanpa batas Rider/pelatih; `komunitas` maksimal 50 Rider aktif dan 5 pelatih; `akademi` maksimal 200 Rider aktif dan 20 pelatih. Harga belum ditetapkan.
+8. Paket awal: `trial` tanpa batas Rider/pelatih; `komunitas` maksimal 50 Rider aktif dan 5 pelatih; `akademi` maksimal 200 Rider aktif dan 20 pelatih.
+   - **Harga per komunitas per bulan** (bukan per anak):
+     - `trial`: **Rp 0** (30 hari gratis)
+     - `komunitas`: **Rp 99.000/bulan** (harga promo) — harga normal Rp 149.000/bulan
+     - `akademi`: **Rp 249.000/bulan** (harga promo) — harga normal Rp 349.000/bulan
+   - Harga promo berlaku saat ini; harga normal berlaku setelah promo berakhir.
+   - Kolom database: `subscription_plans.monthly_price_idr` (harga aktif/promo) dan `subscription_plans.regular_monthly_price_idr` (harga normal, dicoret di UI).
+   - Konfirmasi pembayaran manual oleh Super Admin. Tidak ada pembayaran otomatis di MVP.
 9. Admin komunitas mengajukan perubahan paket. Super Admin mengonfirmasi pembayaran manual sebelum permintaan disetujui dan paket menjadi aktif. Tidak ada pembayaran otomatis.
 10. Paket dengan batas lebih rendah hanya dapat diaktifkan jika jumlah Rider aktif dan pelatih tidak melewati batasnya.
 11. Komunitas yang diarsipkan tidak dapat diakses anggotanya, tetapi semua data disimpan. Super Admin dapat memulihkan komunitas.

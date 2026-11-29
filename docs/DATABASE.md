@@ -7,6 +7,7 @@ Template kurikulum awal ditambahkan di `supabase/migrations/20261030180000_seed_
 Paket kurikulum komunitas ditambahkan di `supabase/migrations/20261129090000_create_community_curricula.sql`.
 Paket langganan, permintaan paket, dan arsip komunitas ditambahkan di `supabase/migrations/20261129120000_community_settings_subscriptions_archive.sql`.
 Bucket logo komunitas dan policy Storage ditambahkan di `supabase/migrations/20261129140000_community_logo_storage.sql`.
+Harga paket langganan (`monthly_price_idr` dan `regular_monthly_price_idr`) ditambahkan di `supabase/migrations/20261130031000_subscription_plan_pricing.sql`.
 Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
 
 ## Prinsip desain
@@ -27,7 +28,7 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | `platform_admins` | Daftar Super Admin platform | Diisi manual oleh pemilik platform |
 | `communities` | Komunitas: `name`, `slug`, `status`, `plan`, `trial_started_at`, `trial_ends_at`, `settings`, `archived_at` | `slug` unik; arsip mempertahankan data |
 | `memberships` | Keanggotaan: `user_id`, `community_id`, `role` | Satu pengguna bisa banyak komunitas, dan boleh punya lebih dari satu peran |
-| `subscription_plans` | Katalog paket dan batas Rider/pelatih | Dibaca pengguna login; katalog awal diisi migrasi |
+| `subscription_plans` | Katalog paket, batas Rider/pelatih, `monthly_price_idr`, `regular_monthly_price_idr` | Dibaca pengguna login; katalog awal dan harga diisi migrasi |
 | `subscription_plan_requests` | Permintaan perubahan paket dan keputusan manual | Admin komunitas membuat; Super Admin menyetujui/menolak |
 
 ### Kurikulum
