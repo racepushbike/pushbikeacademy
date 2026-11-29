@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { CommunitySettingsForm } from "./community-settings-form";
+import { requireCommunityAdmin } from "@/lib/communities/admin";
+
+export const metadata: Metadata = { title: "Pengaturan komunitas | Pushbike Academy Indonesia" };
+
+export default function CommunitySettingsPage({ params }: { params: Promise<{ communityId: string }> }) {
+  return (
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-4 py-6 sm:px-8"><p className="mx-auto max-w-3xl py-16 text-sm text-muted-foreground">Memuat pengaturan…</p></main>}>
+      <CommunitySettingsContent params={params} />
+    </Suspense>
+  );
+}
+
+async function CommunitySettingsContent({ params }: { params: Promise<{ communityId: string }> }) {
+  const { communityId } = await params;
+  const { supabase, community, canWrite } = await requireCommunityAdmin(communityId);
+  const { data } = await supabase.from("communities").select("name, logo_url, settings").eq("id", communityId).single();
+  const settings = data?.settings && typeof data.settings === "object" && !Array.isArray(data.settings)
+    ? data.settings as Record<string, unknown>
+    : {};
+
+  return (
+    <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
+      <div className="mx-auto max-w-3xl">
+        <header className="border-b border-border pb-6">
+          <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>{community.name}</Link>
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+            <div><p className="text-sm font-semibold text-primary">Admin komunitas</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Pengaturan</h1></div>
+            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>Kembali ke komunitas</Link>
+          </div>
+        </header>
+        {!canWrite && <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950">Komunitas dalam mode baca saja. Pengaturan hanya dapat dilihat.</p>}
+        <CommunitySettingsForm
+          canWrite={canWrite}
+          communityId={communityId}
+          contactPhone={typeof settings.contact_phone === "string" ? settings.contact_phone : ""}
+          logoUrl={data?.logo_url ?? ""}
+          name={data?.name ?? community.name}
+          trainingLocation={typeof settings.training_location === "string" ? settings.training_location : ""}
+        />
+      </div>
+    </main>
+  );
+}

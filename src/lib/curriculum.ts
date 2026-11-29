@@ -32,7 +32,7 @@ export type CurriculumLevel = {
 
 type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
-export async function loadCurriculumTree(supabase: ServerSupabaseClient, communityId: string | null) {
+export async function loadCurriculumTree(supabase: ServerSupabaseClient, communityId: string | null, curriculumId?: string | null) {
   const levelsQuery = supabase
     .from("levels")
     .select("id, name, sort_order, pass_rule")
@@ -40,7 +40,9 @@ export async function loadCurriculumTree(supabase: ServerSupabaseClient, communi
     .order("name");
   const levelsResult = communityId === null
     ? await levelsQuery.is("community_id", null)
-    : await levelsQuery.eq("community_id", communityId);
+    : await (curriculumId
+      ? levelsQuery.eq("community_id", communityId).eq("curriculum_id", curriculumId)
+      : levelsQuery.eq("community_id", communityId));
   const levelIds = (levelsResult.data ?? []).map((level) => level.id);
 
   const skillsQuery = levelIds.length > 0

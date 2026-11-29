@@ -5,7 +5,7 @@ import { InvoiceManager, type InvoiceRecord, type InvoiceStatus, type InvoiceStu
 import { requireCommunityBillingAccess } from "@/lib/communities/billing";
 
 export const metadata: Metadata = {
-  title: "Iuran | Pushbike Academy",
+  title: "Iuran | Pushbike Academy Indonesia",
 };
 
 export default function BillingPage({
@@ -14,7 +14,7 @@ export default function BillingPage({
   params: Promise<{ communityId: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat tagihan…</p></main>}>
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat tagihan…</p></main>}>
       <BillingContent params={params} />
     </Suspense>
   );
@@ -94,7 +94,7 @@ async function BillingContent({
   }).format(new Date());
 
   return (
-    <main className="min-h-screen px-5 py-8 sm:px-8">
+    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-border pb-6">
           <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>

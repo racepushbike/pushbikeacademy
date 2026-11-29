@@ -4,12 +4,15 @@ Database: Supabase (Postgres). Migrasi skema awal ada di `supabase/migrations/20
 Policy RLS ada di `supabase/migrations/20261029135908_access_policies.sql`.
 Arsip indikator ditambahkan di `supabase/migrations/20261030170000_add_indicator_archiving.sql`.
 Template kurikulum awal ditambahkan di `supabase/migrations/20261030180000_seed_pushbike_curriculum_templates.sql`; dasar riset ada di `docs/CURRICULUM-TEMPLATE.md`.
+Paket kurikulum komunitas ditambahkan di `supabase/migrations/20261129090000_create_community_curricula.sql`.
+Paket langganan, permintaan paket, dan arsip komunitas ditambahkan di `supabase/migrations/20261129120000_community_settings_subscriptions_archive.sql`.
+Bucket logo komunitas dan policy Storage ditambahkan di `supabase/migrations/20261129140000_community_logo_storage.sql`.
 Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
 
 ## Prinsip desain
 1. **Multi-tenant satu database.** Setiap tabel data klub punya kolom `community_id` (NOT NULL). Kolom ini sengaja diulang di tabel anak (absensi, nilai, dll.) agar aturan RLS sederhana dan cepat, tanpa join berantai.
 2. **Template bawaan:** `levels`, `skills`, `indicators`, `exercises` boleh `community_id = NULL`. Artinya template platform, hanya Super Admin yang boleh mengubah. Klub memakai template dengan **menyalin** isinya ke komunitasnya (salinan punya `community_id` sendiri).
-   - UI saat ini memakai satu level platform beserta skill dan indikator turunannya sebagai satu template. Pengelompokan beberapa level dalam satu paket belum tersedia.
+   - Tabel `curricula` menyimpan satu paket bernama per komunitas. Level komunitas terhubung melalui `levels.curriculum_id`; template platform tidak memakai paket. Admin membuat paket kosong dari halaman kurikulum bila komunitas belum memilikinya; level lama dipertahankan dalam paket "Kurikulum utama". Satu level platform beserta turunan skill dan indikatornya tetap satu template.
    - Super Admin ditetapkan manual di `platform_admins`; belum ada UI untuk menetapkan akun Super Admin.
 3. **Konsistensi tenant:** baris anak harus satu `community_id` dengan induknya (misal `indicators.community_id` = `skills.community_id`). `students.parent_user_id` juga harus anggota berperan `parent` pada komunitas yang sama. Dijaga lewat trigger atau pengecekan di fungsi yang menyalin/membuat data. Wajib ada tes untuk ini.
 4. **Tanpa hapus permanen untuk Rider:** pakai `students.is_active = false`.
@@ -22,13 +25,16 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 |---|---|---|
 | `profiles` | Profil pengguna (`id` = `auth.users.id`), `full_name`, `phone` | Dibuat otomatis saat pengguna mendaftar |
 | `platform_admins` | Daftar Super Admin platform | Diisi manual oleh pemilik platform |
-| `communities` | Klub: `name`, `slug`, `status`, `plan`, `trial_started_at`, `trial_ends_at`, `settings` | `slug` unik |
+| `communities` | Komunitas: `name`, `slug`, `status`, `plan`, `trial_started_at`, `trial_ends_at`, `settings`, `archived_at` | `slug` unik; arsip mempertahankan data |
 | `memberships` | Keanggotaan: `user_id`, `community_id`, `role` | Satu pengguna bisa banyak komunitas, dan boleh punya lebih dari satu peran |
+| `subscription_plans` | Katalog paket dan batas Rider/pelatih | Dibaca pengguna login; katalog awal diisi migrasi |
+| `subscription_plan_requests` | Permintaan perubahan paket dan keputusan manual | Admin komunitas membuat; Super Admin menyetujui/menolak |
 
 ### Kurikulum
 | Tabel | Isi | Catatan |
 |---|---|---|
-| `levels` | Level: `name`, `sort_order`, `pass_rule` | `pass_rule` default `{"type":"all_indicators"}` |
+| `curricula` | Paket kurikulum bernama per komunitas | Admin komunitas dapat membuat dan mengubah paket; penghapusan belum tersedia di UI |
+| `levels` | Level: `name`, `sort_order`, `pass_rule` | `curriculum_id` menghubungkan level komunitas ke paket; level template bernilai NULL. `pass_rule` default `{"type":"all_indicators"}` |
 | `skills` | Skill di dalam level | |
 | `indicators` | Indikator di dalam skill: `type`, `unit`, `direction`, `target`, `config`, `is_archived` | Indikator arsip tetap menyimpan riwayat dan tidak dipakai untuk penilaian baru |
 
@@ -42,6 +48,8 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | `attendances` | Absensi per pertemuan per anak (unik per pertemuan dan anak) |
 
 Catatan: `memberships` mengatur keanggotaan akun dan perannya di komunitas (`admin`, `coach`, atau `parent`). Skema saat ini belum punya status member/non-member untuk Rider. `students.is_active` hanya menandai Rider aktif atau nonaktif.
+`communities.archived_at` menyimpan waktu arsip. Baris komunitas dan seluruh data turunannya tidak dihapus; anggota kehilangan akses sampai Super Admin memulihkan komunitas.
+Logo disimpan sebagai WebP di bucket publik `community-logos`, pada folder berdasarkan ID komunitas. Aplikasi menerima PNG, JPEG, atau WebP hingga 20 MB sebelum mengompresnya; file hasil maksimal 2 MB. URL logo dapat dibuka publik; hanya admin komunitas yang aktif dan dapat menulis yang boleh mengunggah atau menghapus file.
 
 ### Iuran
 | Tabel | Isi |

@@ -37,6 +37,7 @@ export async function requireCommunityAdmin(communityId: string) {
   return {
     supabase,
     community,
+    userId,
     canWrite: !trialState.isReadOnly,
   };
 }

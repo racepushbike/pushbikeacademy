@@ -1,6 +1,6 @@
 begin;
 
-select plan(24);
+select plan(67);
 
 insert into auth.users (id, email, aud, role, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -35,6 +35,36 @@ values
 insert into public.platform_admins (user_id)
 values ('10000000-0000-0000-0000-000000000009');
 
+update public.profiles set phone = '+628111111111' where id = '10000000-0000-0000-0000-000000000003';
+update public.profiles set phone = '+628122222222' where id = '10000000-0000-0000-0000-000000000006';
+
+insert into public.children (id, owner_user_id, full_name, birth_date, gender)
+values
+  ('50000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'Anak A1', date '2020-05-01', 'female'),
+  ('50000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000003', 'Anak A2', date '2021-06-01', 'male'),
+  ('50000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000006', 'Anak B1', date '2020-07-01', 'female');
+insert into public.child_health_info (child_id, emergency_contact_name, emergency_contact_phone, medical_notes)
+values
+  ('50000000-0000-0000-0000-000000000001', 'Kontak A', '+628133333333', 'Catatan kesehatan A'),
+  ('50000000-0000-0000-0000-000000000003', 'Kontak B', '+628144444444', 'Catatan kesehatan B');
+
+update public.communities set public_registration_enabled = true,
+  approved_at = now(), approved_by = '10000000-0000-0000-0000-000000000009'
+where id in ('20000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002');
+update public.classes set registration_open = true, registration_fee = 25000,
+  capacity = 1, min_age = 3, max_age = 12
+where id = '30000000-0000-0000-0000-000000000002';
+update public.classes set registration_open = true, registration_fee = 5000
+where id = '30000000-0000-0000-0000-000000000003';
+insert into public.classes (id, community_id, coach_user_id, name, registration_open, registration_fee, capacity)
+values ('30000000-0000-0000-0000-000000000004', '20000000-0000-0000-0000-000000000002',
+  '10000000-0000-0000-0000-000000000005', 'Kelas Gratis B', true, 0, 1);
+
+insert into public.curricula (community_id, name)
+values
+  ('20000000-0000-0000-0000-000000000001', 'Kurikulum A'),
+  ('20000000-0000-0000-0000-000000000002', 'Kurikulum B');
+
 insert into public.classes (id, community_id, coach_user_id, name)
 values
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002', 'Kelas A1'),
@@ -66,8 +96,8 @@ values
   ('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000008', 'Catatan anak lain', true);
 
 select ok(
-  (select count(*) = 17 from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity),
-  'RLS aktif pada semua 17 tabel public'
+  (select count(*) = 24 from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity),
+  'RLS aktif pada semua 24 tabel public'
 );
 select ok(not pg_catalog.has_table_privilege('anon', 'public.students', 'SELECT'), 'Pengguna anon tidak mendapat akses tabel');
 select ok(not pg_catalog.has_table_privilege('authenticated', 'public.students', 'DELETE'), 'Peserta tidak dapat dihapus permanen');
@@ -104,6 +134,48 @@ end;
 $$;
 select pass('Admin komunitas tidak dapat mengubah status langganan');
 select is((select count(*) from public.students), 2::bigint, 'Admin A hanya membaca peserta komunitas A');
+select is((select count(*) from public.curricula), 1::bigint, 'Kurikulum hanya terlihat di komunitas admin');
+select is((select count(*) from public.subscription_plans), 3::bigint, 'Paket aktif dapat dibaca admin komunitas');
+insert into public.subscription_plan_requests (community_id, requested_plan, requested_by)
+values ('20000000-0000-0000-0000-000000000001', 'komunitas', (select auth.uid()));
+select is((select count(*) from public.subscription_plan_requests), 1::bigint, 'Admin komunitas dapat mengajukan paketnya');
+insert into storage.objects (bucket_id, name)
+values ('community-logos', '20000000-0000-0000-0000-000000000001/audit.webp');
+select is((select count(*) from storage.objects where bucket_id = 'community-logos' and name like '20000000-0000-0000-0000-000000000001/%'), 1::bigint, 'Policy Storage mengizinkan admin mengunggah logo komunitas sendiri');
+do $$
+begin
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('community-logos', '20000000-0000-0000-0000-000000000002/not-ours.webp');
+    raise exception 'Community admin must not upload logos to another community.';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+select pass('Policy Storage menolak unggahan logo lintas komunitas');
+select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+select is((select count(*) from public.children), 2::bigint, 'Orang tua membaca profil semua anak miliknya');
+select is((select count(*) from public.child_health_info), 1::bigint, 'Orang tua hanya membaca info kesehatan anaknya');
+select is((select count(*) from public.registrations), 0::bigint, 'Orang tua hanya membaca registrasi miliknya');
+do $$
+begin
+  perform public.submit_registration(
+    '30000000-0000-0000-0000-000000000002',
+    '50000000-0000-0000-0000-000000000001',
+    '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb
+  );
+  perform public.submit_registration(
+    '30000000-0000-0000-0000-000000000002',
+    '50000000-0000-0000-0000-000000000002',
+    '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb
+  );
+end;
+$$;
+select is((select status::text from public.registrations where child_id = '50000000-0000-0000-0000-000000000001'), 'pending_payment', 'Kuota memberi slot pembayaran pertama');
+select is((select status::text from public.registrations where child_id = '50000000-0000-0000-0000-000000000002'), 'waitlisted', 'Kelas penuh menempatkan anak berikutnya di waitlist');
+select is((select count(*) from public.consents), 6::bigint, 'Setiap pendaftaran menyimpan tiga snapshot consent');
+select is((select count(*) from public.registrations), 2::bigint, 'Orang tua hanya melihat dua registrasi miliknya, bukan anak orang tua lain');
+select is((select count(*) from public.children where owner_user_id = (select auth.uid())), 2::bigint, 'Profil anak milik orang tua tersimpan global');
 
 select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
 select is((select count(*) from public.students), 1::bigint, 'Coach hanya membaca peserta di kelasnya');
@@ -121,6 +193,10 @@ end;
 $$;
 select pass('Coach tidak dapat mengubah data sensitif peserta');
 
+select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000008', true);
+select is((select count(*) from public.children where id = '50000000-0000-0000-0000-000000000001'), 0::bigint, 'Pelatih tidak melihat anak sebelum ada kelas aktifnya');
+select is((select count(*) from public.child_health_info where child_id = '50000000-0000-0000-0000-000000000001'), 0::bigint, 'Pelatih lain tidak membaca info kesehatan');
+
 select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 select is((select count(*) from public.students), 1::bigint, 'Orang tua hanya membaca anaknya');
 update public.students set name = 'Nama diubah orang tua'
@@ -128,9 +204,145 @@ where id = '40000000-0000-0000-0000-000000000001';
 select is((select name from public.students where id = '40000000-0000-0000-0000-000000000001'), 'Peserta A1', 'Orang tua tidak dapat mengubah data anak');
 select is((select count(*) from public.invoices), 1::bigint, 'Orang tua hanya membaca tagihan anaknya');
 select is((select count(*) from public.coach_notes), 1::bigint, 'Orang tua hanya membaca catatan yang terlihat');
+insert into storage.objects (bucket_id, name)
+select 'payment-proofs', community_id::text || '/' || id::text || '/receipt.pdf'
+from public.registrations where child_id = '50000000-0000-0000-0000-000000000001';
+do $$
+begin
+  perform public.attach_payment_proof(
+    (select id from public.registrations where child_id = '50000000-0000-0000-0000-000000000001'),
+    (select community_id::text || '/' || id::text || '/receipt.pdf' from public.registrations where child_id = '50000000-0000-0000-0000-000000000001')
+  );
+end;
+$$;
+select is((select status::text from public.registrations where child_id = '50000000-0000-0000-0000-000000000001'), 'pending_verification', 'Bukti bayar mengubah status ke menunggu verifikasi');
+select is((select count(*) from storage.objects where bucket_id = 'payment-proofs'), 1::bigint, 'Orang tua dapat membaca bukti bayar miliknya');
+do $$
+begin
+  begin
+    update public.consents set terms_text = 'diubah' where child_id = '50000000-0000-0000-0000-000000000001';
+    raise exception 'Consent rows must be append-only.';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+select pass('Consent tidak dapat diubah');
+do $$
+begin
+  begin
+    delete from public.consents where child_id = '50000000-0000-0000-0000-000000000001';
+    raise exception 'Consent rows must not be deleted.';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+select pass('Consent tidak dapat dihapus');
 
 select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000007', true);
 select is((select count(*) from public.students), 2::bigint, 'Akun orang tua lintas komunitas hanya melihat anaknya di masing-masing komunitas');
+
+select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
+do $$
+begin
+  perform public.submit_registration(
+    '30000000-0000-0000-0000-000000000003',
+    '50000000-0000-0000-0000-000000000003',
+    '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb
+  );
+end;
+$$;
+select is((select count(*) from public.registrations), 1::bigint, 'Orang tua B hanya melihat registrasi miliknya');
+select is((select count(*) from public.child_health_info), 1::bigint, 'Orang tua B tidak melihat info kesehatan orang tua A');
+do $$
+begin
+  perform public.submit_registration(
+    '30000000-0000-0000-0000-000000000004',
+    '50000000-0000-0000-0000-000000000003',
+    '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb
+  );
+end;
+$$;
+select is((select status::text from public.registrations r join public.classes c on c.id = r.class_id where c.name = 'Kelas Gratis B'), 'active', 'Kelas gratis langsung mengaktifkan anak jika kuota tersedia');
+select is((select count(*) from public.enrollments e join public.students s on s.id = e.student_id where s.child_id = '50000000-0000-0000-0000-000000000003' and e.class_id = '30000000-0000-0000-0000-000000000004'), 1::bigint, 'Pendaftaran gratis langsung membuat enrollment');
+
+select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+select is((select count(*) from public.registrations), 2::bigint, 'Orang tua A tidak dapat melihat registrasi orang tua B');
+select is((select count(*) from public.children), 2::bigint, 'Orang tua A tidak dapat melihat profil anak orang tua B');
+select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+select is((select count(*) from public.registrations), 2::bigint, 'Admin A tidak melihat registrasi komunitas B');
+do $$
+begin
+  begin
+    perform public.approve_registration((select id from public.registrations where child_id = '50000000-0000-0000-0000-000000000003'));
+    raise exception 'An admin must not approve registration for another community.';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+select pass('Admin komunitas A tidak dapat menyetujui registrasi komunitas B');
+do $$
+begin
+  perform public.approve_registration((select id from public.registrations where child_id = '50000000-0000-0000-0000-000000000001'));
+end;
+$$;
+select is((select status::text from public.registrations where child_id = '50000000-0000-0000-0000-000000000001'), 'active', 'Admin menyetujui bukti bayar dan mengaktifkan pendaftaran');
+select is((select count(*) from public.enrollments e join public.students s on s.id = e.student_id where s.child_id = '50000000-0000-0000-0000-000000000001' and e.community_id = '20000000-0000-0000-0000-000000000001'), 1::bigint, 'Persetujuan membuat Rider dan enrollment dalam komunitas yang sama');
+select is((select count(*) from public.child_health_info where child_id = '50000000-0000-0000-0000-000000000003'), 0::bigint, 'Admin komunitas A tidak membaca info kesehatan anak komunitas B');
+select is((select count(*) from storage.objects where bucket_id = 'payment-proofs'), 1::bigint, 'Admin komunitas dapat membaca bukti bayar registrasi komunitasnya');
+
+select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000008', true);
+select is((select count(*) from public.child_health_info where child_id = '50000000-0000-0000-0000-000000000001'), 1::bigint, 'Pelatih kelas terdaftar dapat membaca info kesehatan anaknya');
+select is((select count(*) from public.registrations where status = 'active'), 1::bigint, 'Pelatih hanya membaca pendaftaran aktif di kelasnya');
+
+select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+do $$
+begin
+  begin
+    insert into public.enrollments (community_id, student_id, class_id)
+    values ('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000002');
+    raise exception 'Class capacity must reject manual over-enrollment.';
+  exception when check_violation then null;
+  end;
+end;
+$$;
+select pass('Enrollment manual ditolak jika kelas sudah penuh');
+do $$
+begin
+  begin
+    update public.classes set capacity = 0 where id = '30000000-0000-0000-0000-000000000002';
+    raise exception 'Capacity must not be reduced below occupied seats.';
+  exception when check_violation then null;
+  end;
+end;
+$$;
+select pass('Kapasitas kelas tidak dapat diturunkan di bawah slot terpakai');
+do $$
+begin
+  perform public.cancel_registration((select id from public.registrations where child_id = '50000000-0000-0000-0000-000000000001'));
+end;
+$$;
+select is(public.promote_from_waitlist((select id from public.registrations where child_id = '50000000-0000-0000-0000-000000000002'))::text, 'pending_payment', 'Admin mempromosikan urutan pertama waitlist setelah slot tersedia');
+
+select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+do $$
+begin
+  begin
+    perform public.submit_registration(
+      '30000000-0000-0000-0000-000000000002',
+      '50000000-0000-0000-0000-000000000002',
+      '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb
+    );
+    raise exception 'A child may only have one open registration per class.';
+  exception when unique_violation then null;
+  end;
+end;
+$$;
+select pass('Anak tidak dapat mendaftar dua kali ke kelas yang sama');
+
+set local role anon;
+select is((select count(*) from public.get_public_community('komunitas-a')), 1::bigint, 'Anon dapat membaca profil komunitas yang disetujui');
+select ok((select classes::text not like '%coach_user_id%' and classes::text not like '%parent_user_id%' from public.get_public_community('komunitas-a')), 'RPC publik hanya mengembalikan field kelas yang aman');
+reset role;
 
 reset role;
 select pg_catalog.set_config('request.jwt.claim.sub', '', true);
@@ -143,6 +355,8 @@ update public.invoices set status = 'paid' where title = 'Iuran A1';
 select is((select status::text from public.invoices where title = 'Iuran A1'), 'unpaid', 'Komunitas expired menolak perubahan');
 
 select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
+select is((select count(*) from public.subscription_plan_requests), 0::bigint, 'Admin komunitas B tidak membaca permintaan paket komunitas A');
+select is((select count(*) from public.registrations), 0::bigint, 'Admin komunitas B tidak membaca registrasi komunitas A');
 do $$
 begin
   begin
@@ -162,6 +376,30 @@ select is((select count(*) from public.memberships m join public.communities c o
 select is((select trial_ends_at - trial_started_at from public.communities where slug = 'komunitas-uji'), interval '30 days', 'Trial dimulai 30 hari');
 
 reset role;
+do $$
+begin
+  begin
+    insert into public.students (community_id, parent_user_id, child_id, name)
+    values ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003',
+      '50000000-0000-0000-0000-000000000003', 'Tautan anak lintas wali');
+    raise exception 'Student child link must match the parent owner.';
+  exception when check_violation then null;
+  end;
+end;
+$$;
+select pass('Tautan Rider ke profil anak menolak pemilik yang berbeda');
+do $$
+begin
+  begin
+    insert into public.registrations (community_id, class_id, child_id, registered_by, status)
+    values ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000003',
+      '50000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000006', 'waitlisted');
+    raise exception 'Registration class and community must match.';
+  exception when check_violation then null;
+  end;
+end;
+$$;
+select pass('Trigger menolak pendaftaran dengan kelas dari komunitas lain');
 do $$
 begin
   begin

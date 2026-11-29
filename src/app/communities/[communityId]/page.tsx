@@ -1,14 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
+import {
+  ArrowDownRight,
+  ArrowRight,
+  Bike,
+  BookOpenCheck,
+  CalendarCheck2,
+  ClipboardCheck,
+  Heart,
+  NotebookPen,
+  UsersRound,
+  WalletCards,
+  type LucideIcon,
+} from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getTrialState, type CommunityStatus } from "@/lib/trial";
 
 export const metadata: Metadata = {
-  title: "Komunitas | Pushbike Academy",
+  title: "Komunitas | Pushbike Academy Indonesia",
 };
 
 export default function CommunityPage({
@@ -17,7 +31,7 @@ export default function CommunityPage({
   params: Promise<{ communityId: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat komunitas…</p></main>}>
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat komunitas…</p></main>}>
       <CommunityContent params={params} />
     </Suspense>
   );
@@ -38,7 +52,7 @@ async function CommunityContent({
   const [{ data: community }, { data: memberships }] = await Promise.all([
     supabase
       .from("communities")
-      .select("id, name, slug, status, trial_started_at, trial_ends_at")
+      .select("id, name, slug, logo_url, status, trial_started_at, trial_ends_at")
       .eq("id", communityId)
       .maybeSingle(),
     supabase
@@ -56,103 +70,150 @@ async function CommunityContent({
   const roles = memberships.map((membership) => membership.role).join(", ");
 
   const trialState = getTrialState(community.status as CommunityStatus, community.trial_ends_at);
+  const route = `/communities/${communityId}`;
+  const operationLinks: {
+    href: string;
+    title: string;
+    description: string;
+    icon: LucideIcon;
+    iconStyle: string;
+    number: string;
+  }[] = [];
+
+  if (isAdmin) {
+    operationLinks.push(
+      { href: `${route}/students`, title: "Rider", description: "Tambah, ubah, dan nonaktifkan Rider.", icon: UsersRound, iconStyle: "bg-[#fff0e7] text-[#d96a45]", number: "01" },
+      { href: `${route}/classes`, title: "Kelas", description: "Atur jadwal, pelatih, dan daftar Rider.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2]", number: "02" },
+      { href: `${route}/curriculum`, title: "Kurikulum", description: "Susun level, skill, dan indikator klub.", icon: BookOpenCheck, iconStyle: "bg-[#edf5eb] text-[#57835a]", number: "03" },
+      { href: `${route}/members`, title: "Anggota", description: "Lihat pelatih dan wali, cabut akses, atau kirim tautan baru.", icon: UsersRound, iconStyle: "bg-[#f2eef8] text-[#82659a]", number: "04" },
+    );
+  }
+
+  if (isStaff) {
+    operationLinks.push(
+      { href: `${route}/attendance`, title: "Absensi", description: "Catat kehadiran per kelas dan pertemuan.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2]", number: isAdmin ? "05" : "01" },
+      { href: `${route}/assessments`, title: "Penilaian", description: "Catat dan koreksi hasil kemampuan Rider.", icon: ClipboardCheck, iconStyle: "bg-[#f2eef8] text-[#82659a]", number: isAdmin ? "06" : "02" },
+      { href: `${route}/coaching`, title: "Catatan dan latihan", description: "Bagikan catatan serta saran latihan Rider.", icon: NotebookPen, iconStyle: "bg-[#faedf0] text-[#bf6376]", number: isAdmin ? "07" : "03" },
+    );
+  }
+
+  if (canViewBilling) {
+    if (isParent) {
+      operationLinks.push({ href: `${route}/schedule`, title: "Jadwal dan kehadiran", description: "Lihat jadwal kelas dan catatan hadir Rider.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2]", number: isAdmin ? "08" : "01" });
+    }
+    operationLinks.push({
+      href: `${route}/billing`,
+      title: "Iuran",
+      description: isAdmin ? "Buat tagihan dan catat pembayaran." : "Lihat tagihan Rider Anda.",
+      icon: WalletCards,
+      iconStyle: "bg-[#fbf4df] text-[#a78333]",
+      number: isAdmin ? (isParent ? "09" : "08") : isParent ? "02" : "04",
+    });
+    if (isParent) {
+      operationLinks.push({ href: `${route}/progress`, title: "Progres Rider", description: "Lihat perkembangan dan riwayat penilaian anak.", icon: Heart, iconStyle: "bg-[#edf5eb] text-[#57835a]", number: isAdmin ? "10" : "03" });
+    }
+  }
+
+  if (isAdmin) {
+    const settingsNumber = String(operationLinks.length + 1).padStart(2, "0");
+    const subscriptionNumber = String(operationLinks.length + 2).padStart(2, "0");
+    operationLinks.push(
+      { href: `${route}/settings`, title: "Pengaturan komunitas", description: "Ubah nama, logo, kontak, dan lokasi latihan.", icon: UsersRound, iconStyle: "bg-[#edf4fa] text-[#5a82a2]", number: settingsNumber },
+      { href: `${route}/subscription`, title: "Paket", description: "Lihat batas paket dan minta perubahan langganan.", icon: WalletCards, iconStyle: "bg-[#fbf4df] text-[#a78333]", number: subscriptionNumber },
+    );
+  }
+
+  const primaryAction = isAdmin
+    ? { href: `${route}/students`, label: "Kelola data Rider" }
+    : isStaff
+      ? { href: `${route}/attendance`, label: "Buka absensi" }
+      : { href: `${route}/progress`, label: "Lihat progres Rider" };
 
   return (
-    <main className="min-h-screen px-5 py-8 sm:px-8">
-      <div className="mx-auto max-w-5xl">
-        <header className="flex items-center justify-between gap-4 border-b border-border pb-6">
-          <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href="/">
-            Pushbike Academy
+    <main className="community-theme min-h-screen bg-background px-4 py-5 text-foreground sm:px-8 sm:py-8">
+      <div className="mx-auto max-w-7xl">
+        <header className="flex flex-col gap-3 border-b border-[#e9ede6] pb-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pb-6">
+          <Link className="inline-flex min-h-11 items-center gap-3 text-sm font-extrabold tracking-tight" href="/">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[#e76245] text-white"><Bike size={20} /></span>
+            <span className="flex flex-col leading-none"><span>PUSHBIKE<span className="text-[#e76245]">ACADEMY</span></span><span className="mt-1 text-[8px] font-bold tracking-[.24em] text-[#64716b]">INDONESIA</span></span>
           </Link>
-          <div className="flex items-center gap-2">
-            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/dashboard">
-              Komunitas
+          <div className="flex flex-wrap items-center gap-2">
+            <Link className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-[#64716b] transition hover:bg-white hover:text-[#17211e]" href="/dashboard">
+              Daftar komunitas
             </Link>
             <form action={signOut}>
-              <button className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" type="submit">
+              <button className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-[#64716b] transition hover:bg-white hover:text-[#17211e]" type="submit">
                 Keluar
               </button>
             </form>
           </div>
         </header>
 
-        <section className="py-10 sm:py-14">
-          <p className="text-sm font-semibold text-primary">/{community.slug}</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{community.name}</h1>
-          <div className="mt-4 flex flex-wrap gap-2 text-sm">
-            <span className="rounded-full bg-muted px-3 py-1.5 font-medium capitalize text-muted-foreground">
-              Peran: {roles}
-            </span>
-            <span className="rounded-full bg-muted px-3 py-1.5 font-medium text-muted-foreground">
-              {trialState.label}
-            </span>
+        <section className="pb-12 pt-6 sm:pb-16 sm:pt-10">
+          <div className="relative isolate overflow-hidden rounded-[2rem] bg-[#203c30] p-6 text-white shadow-[0_28px_70px_-34px_rgba(35,57,45,.5)] sm:p-10 lg:grid lg:grid-cols-[1fr_280px] lg:items-center lg:gap-10 lg:p-12">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 -z-10 size-72 rounded-full bg-[#e76245]/25 blur-3xl" />
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 left-1/3 -z-10 size-80 rounded-full bg-[#b6d6a6]/15 blur-3xl" />
+            <div className="relative">
+              <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#b6d6a6]">Ruang komunitas</p>
+              <div className="mt-3 flex items-center gap-4">
+                {community.logo_url && <Image alt={`Logo ${community.name}`} className="size-14 shrink-0 rounded-2xl bg-white object-contain p-1.5 sm:size-16" height={64} src={community.logo_url} unoptimized width={64} />}
+                <h1 className="max-w-3xl break-words text-4xl font-black leading-[1.04] tracking-[-.05em] sm:text-5xl lg:text-[3.5rem]">{community.name}</h1>
+              </div>
+              <p className="mt-4 max-w-xl text-sm leading-6 text-white/70 sm:text-base sm:leading-7">
+                Kelola kegiatan akademi dan dampingi perkembangan Rider dari satu tempat.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <span className="rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold capitalize text-white/90 sm:text-sm">Peran: {roles}</span>
+                <span className="rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white/90 sm:text-sm">{trialState.label}</span>
+              </div>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                <Link className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#f4c66f] px-5 text-sm font-extrabold text-[#26382c] transition hover:bg-[#ffda8c]" href={primaryAction.href}>
+                  {primaryAction.label} <ArrowRight size={17} />
+                </Link>
+                <a className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/20 px-5 text-sm font-bold text-white transition hover:bg-white/10" href="#operasional">
+                  Semua fitur <ArrowDownRight size={17} />
+                </a>
+              </div>
+            </div>
+            <div className="relative mt-8 hidden rounded-[1.5rem] border border-white/10 bg-white/[.06] p-6 lg:block">
+              <span className="flex size-14 items-center justify-center rounded-2xl bg-[#e76245] text-white shadow-lg shadow-black/15"><Bike size={30} /></span>
+              <p className="mt-6 text-xs font-extrabold uppercase tracking-[.17em] text-white/50">Komunitas Anda</p>
+              <p className="mt-2 break-all text-lg font-extrabold">/{community.slug}</p>
+              <div className="mt-6 border-t border-white/10 pt-4">
+                <p className="text-xs text-white/50">Trial dimulai</p>
+                <p className="mt-1 text-sm font-bold text-white/90">{new Date(community.trial_started_at).toLocaleDateString("id-ID")}</p>
+              </div>
+            </div>
           </div>
 
           {trialState.isReadOnly && (
-            <p className="mt-8 rounded-2xl border border-amber-300/60 bg-amber-50 p-5 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+            <p className="mt-5 rounded-2xl border border-[#edc977] bg-[#fff8e7] p-4 text-sm leading-6 text-[#755b1f] sm:p-5">
               Komunitas ini dalam mode baca saja. Data tetap tersimpan, tetapi perubahan tidak dapat dilakukan.
             </p>
           )}
 
-          <div className="mt-10 rounded-2xl border border-border bg-card p-6 sm:p-8">
-            <h2 className="text-lg font-semibold">Operasional akademi</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Akses akademi dan iuran komunitas sesuai peran Anda.
-            </p>
-            {(isStaff || canViewBilling) && (
-              <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {isAdmin && (
-                  <>
-                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/students`}>
-                      <span className="block font-medium">Rider</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">Tambah, ubah, dan nonaktifkan Rider.</span>
-                    </Link>
-                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/classes`}>
-                      <span className="block font-medium">Kelas</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">Atur jadwal, pelatih, dan daftar Rider kelas.</span>
-                    </Link>
-                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/curriculum`}>
-                      <span className="block font-medium">Kurikulum</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">Atur level, skill, dan indikator penilaian.</span>
-                    </Link>
-                  </>
-                )}
-                {isStaff && (
-                  <>
-                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/attendance`}>
-                      <span className="block font-medium">Absensi</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">Catat kehadiran per kelas dan tanggal.</span>
-                    </Link>
-                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/assessments`}>
-                      <span className="block font-medium">Penilaian</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">Catat dan koreksi hasil kemampuan Rider.</span>
-                    </Link>
-                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/coaching`}>
-                      <span className="block font-medium">Catatan dan latihan</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">Kelola catatan dan rekomendasi latihan Rider.</span>
-                    </Link>
-                  </>
-                )}
-                {canViewBilling && (
-                  <>
-                    <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/billing`}>
-                      <span className="block font-medium">Iuran</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">
-                        {isAdmin ? "Buat tagihan dan catat pembayaran." : "Lihat tagihan Rider Anda."}
-                      </span>
-                    </Link>
-                    {isParent && <Link className="rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/50" href={`/communities/${communityId}/progress`}>
-                      <span className="block font-medium">Progres Rider</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">Lihat perkembangan dan riwayat penilaian anak Anda.</span>
-                    </Link>}
-                  </>
-                )}
+          <section aria-labelledby="operations-heading" className="mt-10 sm:mt-14" id="operasional">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#df6949]">Pusat kegiatan</p>
+                <h2 className="mt-2 text-2xl font-black tracking-[-.04em] sm:text-3xl" id="operations-heading">Apa yang ingin dilakukan?</h2>
               </div>
-            )}
-            <p className="mt-6 text-xs text-muted-foreground">
-              Trial dimulai {new Date(community.trial_started_at).toLocaleDateString("id-ID")}.
-            </p>
-          </div>
+              <p className="max-w-lg text-sm leading-6 text-[#748078]">Pilih bagian yang ingin Anda kelola. Akses fitur mengikuti peran Anda di komunitas.</p>
+            </div>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
+              {operationLinks.map(({ href, title, description, icon: Icon, iconStyle, number }) => (
+                <Link className="group relative flex min-h-40 flex-col rounded-[1.5rem] border border-[#e9ede6] bg-white p-5 transition hover:-translate-y-1 hover:border-[#e76245]/35 hover:shadow-[0_20px_45px_-30px_rgba(35,57,45,.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e76245] sm:p-6" href={href} key={title}>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className={`flex size-11 items-center justify-center rounded-2xl ${iconStyle}`}><Icon size={21} /></span>
+                    <span className="text-xs font-extrabold tracking-[.14em] text-[#aab2aa]">{number}</span>
+                  </div>
+                  <h3 className="mt-5 text-lg font-extrabold tracking-tight group-hover:text-[#d65337]">{title}</h3>
+                  <p className="mt-1.5 text-sm leading-6 text-[#748078]">{description}</p>
+                  <span aria-hidden="true" className="absolute bottom-5 right-5 text-[#d8ded7] transition group-hover:translate-x-1 group-hover:text-[#e76245] sm:bottom-6 sm:right-6"><ArrowRight size={18} /></span>
+                </Link>
+              ))}
+            </div>
+          </section>
         </section>
       </div>
     </main>

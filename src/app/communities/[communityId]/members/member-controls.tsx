@@ -1,0 +1,80 @@
+"use client";
+
+import { useActionState } from "react";
+import { resendCommunityInvite, revokeCommunityMember, type MemberActionState } from "./actions";
+
+const initialState: MemberActionState = { ok: false, message: "" };
+
+export type CommunityMemberView = {
+  userId: string;
+  role: "admin" | "coach" | "parent";
+  fullName: string;
+  email: string | null;
+  emailConfirmed: boolean | null;
+  joinedAt: string;
+};
+
+type Props = {
+  communityId: string;
+  member: CommunityMemberView;
+  canWrite: boolean;
+  canRevoke: boolean;
+  serviceKeyAvailable: boolean;
+};
+
+const roleLabels = { admin: "Admin", coach: "Pelatih", parent: "Orang tua" };
+
+export function MemberControls({ communityId, member, canWrite, canRevoke, serviceKeyAvailable }: Props) {
+  const [revokeState, revokeAction, isRevoking] = useActionState(revokeCommunityMember, initialState);
+  const [resendState, resendAction, isResending] = useActionState(resendCommunityInvite, initialState);
+  const roleIsInvitable = member.role === "coach" || member.role === "parent";
+  const invitationPending = roleIsInvitable && member.emailConfirmed === false;
+
+  return (
+    <article className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="break-words font-semibold">{member.fullName || "Nama belum diisi"}</h2>
+            <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{roleLabels[member.role]}</span>
+            {invitationPending && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-950 dark:bg-amber-950 dark:text-amber-100">Menunggu verifikasi</span>}
+            {member.emailConfirmed === true && <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">Akun aktif</span>}
+          </div>
+          <p className="mt-2 break-all text-sm text-muted-foreground">{member.email ?? "Email/status akun tidak tersedia"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Ditambahkan {new Date(member.joinedAt).toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" })}</p>
+        </div>
+
+        <div className="flex flex-col gap-2 sm:w-52 sm:shrink-0">
+          {invitationPending && serviceKeyAvailable && (
+            <form action={resendAction}>
+              <input name="communityId" type="hidden" value={communityId} />
+              <input name="userId" type="hidden" value={member.userId} />
+              <input name="role" type="hidden" value={member.role} />
+              <button className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-border px-3 py-2 text-sm font-medium transition hover:bg-muted disabled:opacity-60" disabled={!canWrite || isResending} type="submit">
+                {isResending ? "Mengirim…" : "Kirim tautan baru"}
+              </button>
+            </form>
+          )}
+          {invitationPending && !serviceKeyAvailable && <p className="text-xs leading-5 text-muted-foreground">Tautan baru perlu konfigurasi Auth server.</p>}
+          <form action={revokeAction} onSubmit={(event) => {
+            const relationChange = member.role === "parent"
+              ? "Tautan ke Rider akan dilepas."
+              : member.role === "coach"
+                ? "Penugasan kelas akan dilepas."
+                : "";
+            if (!window.confirm(`Cabut peran ${roleLabels[member.role]} dari ${member.fullName || "anggota ini"}? ${relationChange} Akun dan riwayat tetap tersimpan.`)) event.preventDefault();
+          }}>
+            <input name="communityId" type="hidden" value={communityId} />
+            <input name="userId" type="hidden" value={member.userId} />
+            <input name="role" type="hidden" value={member.role} />
+            <button className="inline-flex min-h-10 w-full items-center justify-center rounded-xl px-3 py-2 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50" disabled={!canWrite || !canRevoke || isRevoking} title={!canRevoke ? "Tidak dapat mencabut akses sendiri atau admin terakhir." : undefined} type="submit">
+              {isRevoking ? "Memproses…" : canRevoke ? "Cabut akses" : "Akses dipertahankan"}
+            </button>
+          </form>
+        </div>
+      </div>
+      {revokeState.message && <p aria-live="polite" className={`mt-4 rounded-xl px-4 py-3 text-sm ${revokeState.ok ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" : "bg-destructive/10 text-destructive"}`}>{revokeState.message}</p>}
+      {resendState.message && <p aria-live="polite" className={`mt-4 rounded-xl px-4 py-3 text-sm ${resendState.ok ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" : "bg-destructive/10 text-destructive"}`}>{resendState.message}</p>}
+    </article>
+  );
+}

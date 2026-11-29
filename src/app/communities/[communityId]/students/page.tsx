@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CommunityMemberLinkForm } from "@/components/community-member-link-form";
 import { StudentManager, type ParentOption, type StudentRecord } from "@/components/student-manager";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
 
 export const metadata: Metadata = {
-  title: "Rider | Pushbike Academy",
+  title: "Rider | Pushbike Academy Indonesia",
 };
 
 export default function StudentsPage({
@@ -15,7 +14,7 @@ export default function StudentsPage({
   params: Promise<{ communityId: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat Rider…</p></main>}>
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat Rider…</p></main>}>
       <StudentsContent params={params} />
     </Suspense>
   );
@@ -58,7 +57,7 @@ async function StudentsContent({
   const loadError = studentsError || parentsError;
 
   return (
-    <main className="min-h-screen px-5 py-8 sm:px-8">
+    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-border pb-6">
           <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
@@ -87,9 +86,6 @@ async function StudentsContent({
           </p>
         ) : (
           <section className="mt-8 space-y-6">
-            {canWrite && (
-              <CommunityMemberLinkForm canWrite={canWrite} communityId={communityId} role="parent" />
-            )}
             <StudentManager
               canWrite={canWrite}
               communityId={communityId}

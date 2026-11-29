@@ -1,47 +1,55 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/auth-form";
+import { AccountPageShell } from "@/components/account-page-shell";
+import { getSafeNextPath } from "@/lib/auth/redirect";
 
 export const metadata: Metadata = {
-  title: "Masuk | Pushbike Academy",
+  title: "Masuk | Pushbike Academy Indonesia",
 };
 
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center px-5 py-12">
-      <section className="w-full max-w-md rounded-3xl border border-border bg-card p-7 shadow-sm sm:p-10">
-        <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href="/">
-          Pushbike Academy
-        </Link>
-        <h1 className="mt-7 text-3xl font-semibold tracking-tight">Masuk ke akun</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Kelola akademi dan komunitas pushbike Anda.
-        </p>
-        <Suspense fallback={null}>
-          <LoginError searchParams={searchParams} />
-        </Suspense>
-        <AuthForm mode="login" />
-      </section>
-    </main>
+    <Suspense fallback={null}>
+      <LoginContent searchParams={searchParams} />
+    </Suspense>
   );
 }
 
-async function LoginError({
+async function LoginContent({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
-  const { error } = await searchParams;
-  if (error !== "auth_callback") return null;
+  const params = await searchParams;
+  return (
+    <AccountPageShell
+      description="Kelola akademi dan komunitas pushbike Anda."
+      eyebrow="Selamat datang kembali"
+      title="Masuk ke akun"
+    >
+        <LoginError error={params.error} />
+        <AuthForm mode="login" nextPath={getSafeNextPath(params.next)} />
+    </AccountPageShell>
+  );
+}
+
+function LoginError({
+  error,
+}: {
+  error?: string;
+}) {
+  if (error !== "auth_callback" && error !== "oauth_error") return null;
 
   return (
-    <p className="mt-5 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-      Tautan verifikasi tidak berlaku. Daftar lagi atau masuk ke akun Anda.
+    <p className="mt-5 rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330]">
+      {error === "oauth_error"
+        ? "Masuk dengan Google belum selesai. Coba lagi atau masuk dengan email."
+        : "Tautan verifikasi atau undangan sudah dipakai atau kedaluwarsa. Coba masuk jika akun Anda sudah aktif, atau minta admin mengirim undangan baru."}
     </p>
   );
 }

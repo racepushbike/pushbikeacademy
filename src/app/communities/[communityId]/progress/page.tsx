@@ -5,7 +5,7 @@ import { ProgressView, type ProgressLevel, type ProgressNote, type ProgressRecom
 import { requireCommunityParent } from "@/lib/communities/parent";
 
 export const metadata: Metadata = {
-  title: "Progres Rider | Pushbike Academy",
+  title: "Progres Rider | Pushbike Academy Indonesia",
 };
 
 type PageProps = {
@@ -15,7 +15,7 @@ type PageProps = {
 
 export default function ProgressPage({ params, searchParams }: PageProps) {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat progres…</p></main>}>
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat progres…</p></main>}>
       <ProgressContent params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -203,7 +203,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
   }
 
   return (
-    <main className="min-h-screen px-5 py-8 sm:px-8">
+    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-border pb-6">
           <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
@@ -214,9 +214,14 @@ async function ProgressContent({ params, searchParams }: PageProps) {
               <p className="text-sm font-semibold text-primary">Untuk orang tua</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Progres Rider</h1>
             </div>
-            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>
-              Kembali ke komunitas
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}/schedule${selectedStudent ? `?student=${selectedStudent.id}` : ""}`}>
+                Jadwal dan kehadiran
+              </Link>
+              <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>
+                Kembali ke komunitas
+              </Link>
+            </div>
           </div>
         </header>
 

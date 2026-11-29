@@ -1,24 +1,38 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Suspense } from "react";
 import { AuthForm } from "@/components/auth-form";
+import { AccountPageShell } from "@/components/account-page-shell";
+import { getSafeNextPath } from "@/lib/auth/redirect";
 
 export const metadata: Metadata = {
-  title: "Daftar | Pushbike Academy",
+  title: "Daftar | Pushbike Academy Indonesia",
 };
 
-export default function RegisterPage() {
+export default function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
   return (
-    <main className="flex min-h-screen items-center justify-center px-5 py-12">
-      <section className="w-full max-w-md rounded-3xl border border-border bg-card p-7 shadow-sm sm:p-10">
-        <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href="/">
-          Pushbike Academy
-        </Link>
-        <h1 className="mt-7 text-3xl font-semibold tracking-tight">Buat akun</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Daftar untuk mulai mengelola komunitas pushbike.
-        </p>
-        <AuthForm mode="register" />
-      </section>
-    </main>
+    <Suspense fallback={null}>
+      <RegisterContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function RegisterContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const params = await searchParams;
+  return (
+    <AccountPageShell
+      description="Buat akun pengurus untuk mendirikan dan mengelola komunitas pushbike."
+      eyebrow="Untuk pengurus komunitas"
+      title="Daftar pengelola komunitas"
+    >
+      <AuthForm mode="register" nextPath={getSafeNextPath(params.next)} />
+    </AccountPageShell>
   );
 }

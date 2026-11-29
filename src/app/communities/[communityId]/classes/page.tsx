@@ -6,7 +6,7 @@ import { CommunityMemberLinkForm } from "@/components/community-member-link-form
 import { requireCommunityAdmin } from "@/lib/communities/admin";
 
 export const metadata: Metadata = {
-  title: "Kelas | Pushbike Academy",
+  title: "Kelas | Pushbike Academy Indonesia",
 };
 
 export default function ClassesPage({
@@ -15,7 +15,7 @@ export default function ClassesPage({
   params: Promise<{ communityId: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat kelas…</p></main>}>
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat kelas…</p></main>}>
       <ClassesContent params={params} />
     </Suspense>
   );
@@ -74,7 +74,7 @@ async function ClassesContent({
   const loadError = classesError || coachesError || studentsError || enrollmentsError || profilesError;
 
   return (
-    <main className="min-h-screen px-5 py-8 sm:px-8">
+    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-border pb-6">
           <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>

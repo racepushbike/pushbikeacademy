@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { requireCommunityStaff } from "@/lib/communities/staff";
 
 export const metadata: Metadata = {
-  title: "Absensi | Pushbike Academy",
+  title: "Absensi | Pushbike Academy Indonesia",
 };
 
 export default function AttendancePage({
@@ -13,7 +13,7 @@ export default function AttendancePage({
   params: Promise<{ communityId: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat kelas…</p></main>}>
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat kelas…</p></main>}>
       <AttendanceContent params={params} />
     </Suspense>
   );
@@ -34,7 +34,7 @@ async function AttendanceContent({
     .order("name");
 
   return (
-    <main className="min-h-screen px-5 py-8 sm:px-8">
+    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-border pb-6">
           <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>

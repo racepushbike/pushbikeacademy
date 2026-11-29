@@ -11,10 +11,12 @@ type ManagerProps = {
   levels: CurriculumLevel[];
   canWrite: boolean;
   templates?: CurriculumLevel[];
+  curriculum?: { id: string; name: string } | null;
 };
 
 type LevelFormProps = {
   communityId: string | null;
+  curriculumId?: string | null;
   canWrite: boolean;
   level?: Pick<CurriculumLevel, "id" | "name" | "sort_order">;
   nextOrder: number;
@@ -49,6 +51,11 @@ const primaryButtonClassName = "inline-flex min-h-10 items-center justify-center
 const secondaryButtonClassName = "inline-flex min-h-10 items-center justify-center rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60";
 const dangerButtonClassName = "inline-flex min-h-10 items-center justify-center rounded-xl px-3 py-2 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-60";
 
+function copyName(name: string, maxLength: number) {
+  const suffix = " (salinan)";
+  return `${name.slice(0, Math.max(1, maxLength - suffix.length)).trimEnd()}${suffix}`;
+}
+
 function configObject(value: unknown): Record<string, unknown> {
   if (typeof value === "object" && value !== null && !Array.isArray(value)) {
     return value as Record<string, unknown>;
@@ -60,7 +67,7 @@ function nextSortOrder(items: Array<{ sort_order: number }>) {
   return items.length === 0 ? 1 : Math.max(...items.map((item) => item.sort_order)) + 1;
 }
 
-function LevelForm({ communityId, canWrite, level, nextOrder, onCancel, onSaved }: LevelFormProps) {
+function LevelForm({ communityId, curriculumId, canWrite, level, nextOrder, onCancel, onSaved }: LevelFormProps) {
   const [name, setName] = useState(level?.name ?? "");
   const [sortOrder, setSortOrder] = useState(String(level?.sort_order ?? nextOrder));
   const [errorMessage, setErrorMessage] = useState("");
@@ -81,7 +88,7 @@ function LevelForm({ communityId, canWrite, level, nextOrder, onCancel, onSaved 
         ? communityId === null
           ? await supabase.from("levels").update(values).eq("id", level.id).is("community_id", null)
           : await supabase.from("levels").update(values).eq("community_id", communityId).eq("id", level.id)
-        : await supabase.from("levels").insert({ ...values, community_id: communityId });
+        : await supabase.from("levels").insert({ ...values, community_id: communityId, curriculum_id: curriculumId ?? null });
       if (result.error) {
         setErrorMessage("Level belum berhasil disimpan. Periksa nama dan urutannya.");
         return;
@@ -339,12 +346,14 @@ function IndicatorForm({ communityId, skillId, canWrite, indicator, hasResults =
 
 function TemplateCopyForm({
   communityId,
+  curriculumId,
   templates,
   nextOrder,
   canWrite,
   onCopied,
 }: {
   communityId: string;
+  curriculumId: string;
   templates: CurriculumLevel[];
   nextOrder: number;
   canWrite: boolean;
@@ -357,7 +366,7 @@ function TemplateCopyForm({
 
   async function copyTemplate() {
     if (!selectedTemplate) return;
-    if (!window.confirm(`Salin template “${selectedTemplate.name}” ke kurikulum komunitas?`)) return;
+    if (!window.confirm(`Salin template “${selectedTemplate.name}” ke kurikulum ini?`)) return;
     setErrorMessage("");
     setIsCopying(true);
     const supabase = createClient();
@@ -367,6 +376,7 @@ function TemplateCopyForm({
         .from("levels")
         .insert({
           community_id: communityId,
+          curriculum_id: curriculumId,
           name: selectedTemplate.name,
           sort_order: nextOrder,
           pass_rule: selectedTemplate.pass_rule ?? { type: "all_indicators" },
@@ -435,7 +445,7 @@ function TemplateCopyForm({
   return (
     <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
       <h2 className="font-semibold">Salin template platform</h2>
-      <p className="mt-1 text-sm leading-6 text-muted-foreground">Level, skill, dan indikator tersalin sebagai data komunitas yang bisa diedit.</p>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">Level, skill, dan indikator tersalin ke kurikulum ini sebagai data komunitas yang bisa diedit.</p>
       <div className="mt-4 flex flex-col gap-3 sm:flex-row">
         <select className={inputClassName} disabled={!canWrite || isCopying} onChange={(event) => setTemplateId(event.target.value)} value={templateId}>
           {templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
@@ -449,7 +459,55 @@ function TemplateCopyForm({
   );
 }
 
-export function CurriculumManager({ communityId, levels, canWrite, templates = [] }: ManagerProps) {
+function CurriculumPackageForm({ communityId, curriculum, onSaved }: { communityId: string; curriculum: { id: string; name: string } | null; onSaved: () => void }) {
+  const [name, setName] = useState(curriculum?.name ?? "");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage("");
+    const cleanName = name.trim();
+    if (!cleanName) {
+      setErrorMessage("Isi nama kurikulum terlebih dahulu.");
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const supabase = createClient();
+      const result = curriculum
+        ? await supabase.from("curricula").update({ name: cleanName }).eq("community_id", communityId).eq("id", curriculum.id)
+        : await supabase.from("curricula").insert({ community_id: communityId, name: cleanName });
+      if (result.error) {
+        setErrorMessage("Kurikulum belum berhasil disimpan. Nama mungkin sudah digunakan; periksa koneksi lalu coba lagi.");
+        return;
+      }
+      onSaved();
+    } catch {
+      setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <form className="rounded-2xl border border-border bg-card p-5 sm:p-6" onSubmit={handleSubmit}>
+      <h2 className="font-semibold">{curriculum ? curriculum.name : "Buat kurikulum sendiri"}</h2>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">Mulai dari kurikulum kosong. Template hanya pilihan dan bisa ditambahkan nanti.</p>
+      <details className="mt-4" open={!curriculum}>
+        <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted">{curriculum ? "Ubah nama kurikulum" : "Buat kurikulum"}</summary>
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+          <label className="sr-only" htmlFor="community-curriculum-name">Nama kurikulum</label>
+          <input autoComplete="off" className={inputClassName} disabled={isSubmitting} id="community-curriculum-name" maxLength={120} minLength={1} onChange={(event) => setName(event.target.value)} placeholder="Contoh: Kurikulum pemula" required value={name} />
+          <button className={primaryButtonClassName} disabled={isSubmitting} type="submit">{isSubmitting ? "Menyimpan…" : curriculum ? "Simpan nama" : "Buat kurikulum"}</button>
+        </div>
+      </details>
+      {errorMessage && <p aria-live="polite" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
+    </form>
+  );
+}
+
+export function CurriculumManager({ communityId, levels, canWrite, templates = [], curriculum = null }: ManagerProps) {
   const router = useRouter();
   const [editingLevelId, setEditingLevelId] = useState<string | null>(null);
   const [editingSkillId, setEditingSkillId] = useState<string | null>(null);
@@ -463,6 +521,126 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
     setEditingSkillId(null);
     setEditingIndicatorId(null);
     router.refresh();
+  }
+
+  async function duplicateLevel(level: CurriculumLevel) {
+    setErrorMessage("");
+    setBusyId(level.id);
+    let createdLevelId: string | null = null;
+    try {
+      const supabase = createClient();
+      const { data: newLevel, error: levelError } = await supabase.from("levels").insert({
+        community_id: communityId,
+        curriculum_id: communityId === null ? null : curriculum?.id ?? null,
+        name: copyName(level.name, 100),
+        sort_order: nextSortOrder(levels),
+        pass_rule: level.pass_rule,
+      }).select("id").single();
+      if (levelError || !newLevel) throw new Error("level");
+      createdLevelId = newLevel.id;
+
+      for (const skill of level.skills) {
+        const { data: newSkill, error: skillError } = await supabase.from("skills").insert({
+          community_id: communityId,
+          level_id: newLevel.id,
+          name: copyName(skill.name, 120),
+          sort_order: skill.sort_order,
+        }).select("id").single();
+        if (skillError || !newSkill) throw new Error("skill");
+        const activeIndicators = skill.indicators.filter((indicator) => !indicator.is_archived);
+        if (activeIndicators.length > 0) {
+          const { error: indicatorError } = await supabase.from("indicators").insert(activeIndicators.map((indicator) => ({
+            community_id: communityId,
+            skill_id: newSkill.id,
+            name: copyName(indicator.name, 160),
+            type: indicator.type,
+            unit: indicator.unit,
+            direction: indicator.direction,
+            target: indicator.target,
+            config: indicator.config,
+            sort_order: indicator.sort_order,
+          })));
+          if (indicatorError) throw new Error("indicator");
+        }
+      }
+      router.refresh();
+    } catch {
+      if (createdLevelId) {
+        const cleanup = createClient().from("levels").delete().eq("id", createdLevelId);
+        if (communityId === null) await cleanup.is("community_id", null);
+        else await cleanup.eq("community_id", communityId);
+      }
+      setErrorMessage("Level belum berhasil diduplikasi. Coba lagi saat koneksi stabil.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function duplicateSkill(levelId: string, skill: CurriculumSkill) {
+    setErrorMessage("");
+    setBusyId(skill.id);
+    let createdSkillId: string | null = null;
+    try {
+      const supabase = createClient();
+      const { data: newSkill, error: skillError } = await supabase.from("skills").insert({
+        community_id: communityId,
+        level_id: levelId,
+        name: copyName(skill.name, 120),
+        sort_order: nextSortOrder(levels.find((level) => level.id === levelId)?.skills ?? []),
+      }).select("id").single();
+      if (skillError || !newSkill) throw new Error("skill");
+      createdSkillId = newSkill.id;
+
+      const activeIndicators = skill.indicators.filter((indicator) => !indicator.is_archived);
+      if (activeIndicators.length > 0) {
+        const { error: indicatorError } = await supabase.from("indicators").insert(activeIndicators.map((indicator) => ({
+          community_id: communityId,
+          skill_id: newSkill.id,
+          name: copyName(indicator.name, 160),
+          type: indicator.type,
+          unit: indicator.unit,
+          direction: indicator.direction,
+          target: indicator.target,
+          config: indicator.config,
+          sort_order: indicator.sort_order,
+        })));
+        if (indicatorError) throw new Error("indicator");
+      }
+      router.refresh();
+    } catch {
+      if (createdSkillId) {
+        const cleanup = createClient().from("skills").delete().eq("id", createdSkillId);
+        if (communityId === null) await cleanup.is("community_id", null);
+        else await cleanup.eq("community_id", communityId);
+      }
+      setErrorMessage("Skill belum berhasil diduplikasi. Coba lagi saat koneksi stabil.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function duplicateIndicator(skill: CurriculumSkill, indicator: CurriculumIndicator) {
+    setErrorMessage("");
+    setBusyId(indicator.id);
+    try {
+      const { error } = await createClient().from("indicators").insert({
+        community_id: communityId,
+        skill_id: skill.id,
+        name: copyName(indicator.name, 160),
+        type: indicator.type,
+        unit: indicator.unit,
+        direction: indicator.direction,
+        target: indicator.target,
+        config: indicator.config,
+        sort_order: nextSortOrder(skill.indicators),
+      });
+      if (error) throw new Error("indicator");
+      router.refresh();
+    } catch {
+      setErrorMessage("Indikator belum berhasil diduplikasi. Coba lagi.");
+    } finally {
+      setBusyId(null);
+    }
   }
 
   async function removeLevel(level: CurriculumLevel) {
@@ -626,15 +804,16 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
   return (
     <div className="space-y-6">
       {communityId === null && <p className="rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Setiap level platform menjadi satu template yang dapat disalin komunitas beserta skill dan indikatornya.</p>}
-      {communityId !== null && templates.length > 0 && <TemplateCopyForm canWrite={canWrite} communityId={communityId} nextOrder={nextSortOrder(levels)} onCopied={() => router.refresh()} templates={templates} />}
-      {canWrite && <LevelForm canWrite={canWrite} communityId={communityId} nextOrder={nextSortOrder(levels)} onSaved={saved} />}
+      {communityId !== null && canWrite && <CurriculumPackageForm communityId={communityId} curriculum={curriculum} onSaved={saved} />}
+      {communityId !== null && curriculum && templates.length > 0 && <TemplateCopyForm canWrite={canWrite} communityId={communityId} curriculumId={curriculum.id} nextOrder={nextSortOrder(levels)} onCopied={() => router.refresh()} templates={templates} />}
+      {(communityId === null || curriculum) && canWrite && <LevelForm canWrite={canWrite} communityId={communityId} curriculumId={curriculum?.id} nextOrder={nextSortOrder(levels)} onSaved={saved} />}
       {errorMessage && <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
 
       <section aria-labelledby="curriculum-list-heading">
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold" id="curriculum-list-heading">Struktur kurikulum</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{levels.length} level</p>
+            <p className="mt-1 text-sm text-muted-foreground">{curriculum ? `${curriculum.name} · ` : ""}{levels.length} level</p>
           </div>
         </div>
 
@@ -650,11 +829,12 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
                   </div>
                   {canWrite && <div className="flex flex-wrap gap-2">
                     <button className={secondaryButtonClassName} onClick={() => setEditingLevelId(editingLevelId === level.id ? null : level.id)} type="button">Ubah</button>
+                    <button className={secondaryButtonClassName} disabled={busyId === level.id} onClick={() => duplicateLevel(level)} type="button">Duplikat</button>
                     <button className={dangerButtonClassName} disabled={busyId === level.id} onClick={() => removeLevel(level)} type="button">Hapus</button>
                   </div>}
                 </div>
 
-                {editingLevelId === level.id && <div className="mt-4"><LevelForm canWrite={canWrite} communityId={communityId} level={level} nextOrder={level.sort_order} onCancel={() => setEditingLevelId(null)} onSaved={saved} /></div>}
+                {editingLevelId === level.id && <div className="mt-4"><LevelForm canWrite={canWrite} communityId={communityId} curriculumId={curriculum?.id} level={level} nextOrder={level.sort_order} onCancel={() => setEditingLevelId(null)} onSaved={saved} /></div>}
 
                 <div className="mt-5 space-y-3">
                   {level.skills.map((skill) => (
@@ -667,6 +847,7 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
                         </div>
                         {canWrite && <div className="flex flex-wrap gap-2">
                           <button className={secondaryButtonClassName} onClick={() => setEditingSkillId(editingSkillId === skill.id ? null : skill.id)} type="button">Ubah</button>
+                          <button className={secondaryButtonClassName} disabled={busyId === skill.id} onClick={() => duplicateSkill(level.id, skill)} type="button">Duplikat</button>
                           <button className={dangerButtonClassName} disabled={busyId === skill.id} onClick={() => removeSkill(level.id, skill)} type="button">Hapus</button>
                         </div>}
                       </div>
@@ -685,6 +866,7 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
                               </div>
                               {canWrite && <div className="flex flex-wrap gap-2">
                                 {!indicator.is_archived && <button className={secondaryButtonClassName} disabled={busyId === indicator.id} onClick={() => openIndicatorEditor(indicator)} type="button">Ubah</button>}
+                                {!indicator.is_archived && <button className={secondaryButtonClassName} disabled={busyId === indicator.id} onClick={() => duplicateIndicator(skill, indicator)} type="button">Duplikat</button>}
                                 <button className={indicator.is_archived ? secondaryButtonClassName : dangerButtonClassName} disabled={busyId === indicator.id} onClick={() => removeIndicator(indicator)} type="button">{indicator.is_archived ? "Pulihkan" : "Hapus / arsipkan"}</button>
                               </div>}
                             </div>
@@ -708,10 +890,15 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
               </article>
             ))}
           </div>
-        ) : (
+        ) : curriculum || communityId === null ? (
           <div className="mt-4 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
             <p className="font-medium">Belum ada level</p>
-            <p className="mt-1 text-sm text-muted-foreground">Tambahkan level pertama untuk mulai menyusun kurikulum.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Tambahkan level pertama atau salin template pilihan ke kurikulum ini.</p>
+          </div>
+        ) : (
+          <div className="mt-4 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+            <p className="font-medium">Buat kurikulum terlebih dahulu</p>
+            <p className="mt-1 text-sm text-muted-foreground">Kurikulum kosong dapat dibuat tanpa memilih template.</p>
           </div>
         )}
       </section>

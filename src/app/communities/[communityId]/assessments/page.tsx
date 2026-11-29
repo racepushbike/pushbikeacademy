@@ -5,7 +5,7 @@ import { AssessmentManager, type AssessmentClass, type AssessmentIndicator } fro
 import { requireCommunityStaff } from "@/lib/communities/staff";
 
 export const metadata: Metadata = {
-  title: "Penilaian | Pushbike Academy",
+  title: "Penilaian | Pushbike Academy Indonesia",
 };
 
 export default function AssessmentsPage({
@@ -14,7 +14,7 @@ export default function AssessmentsPage({
   params: Promise<{ communityId: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat penilaian…</p></main>}>
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat penilaian…</p></main>}>
       <AssessmentsContent params={params} />
     </Suspense>
   );
@@ -125,7 +125,7 @@ async function AssessmentsContent({
     || levelsResult.error || skillResult.error || indicatorResult.error;
 
   return (
-    <main className="min-h-screen px-5 py-8 sm:px-8">
+    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-border pb-6">
           <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>

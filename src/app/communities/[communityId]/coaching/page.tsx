@@ -6,7 +6,7 @@ import { requireCommunityStaff } from "@/lib/communities/staff";
 import { loadCurriculumTree } from "@/lib/curriculum";
 
 export const metadata: Metadata = {
-  title: "Catatan dan Latihan | Pushbike Academy",
+  title: "Catatan dan Latihan | Pushbike Academy Indonesia",
 };
 
 export default function CoachingPage({
@@ -15,7 +15,7 @@ export default function CoachingPage({
   params: Promise<{ communityId: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat catatan…</p></main>}>
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat catatan…</p></main>}>
       <CoachingContent params={params} />
     </Suspense>
   );
@@ -107,7 +107,7 @@ async function CoachingContent({ params }: { params: Promise<{ communityId: stri
   const loadError = classesResult.error || studentsResult.error || enrollmentResult.error || treeResult.error || exercisesResult.error;
 
   return (
-    <main className="min-h-screen px-5 py-8 sm:px-8">
+    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-border pb-6">
           <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>

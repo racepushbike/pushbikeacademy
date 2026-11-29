@@ -6,7 +6,7 @@ import { loadCurriculumTree } from "@/lib/curriculum";
 import { requirePlatformAdmin } from "@/lib/platform-admin";
 
 export const metadata: Metadata = {
-  title: "Template Kurikulum | Pushbike Academy",
+  title: "Template Kurikulum | Pushbike Academy Indonesia",
 };
 
 export default function PlatformTemplatesPage() {
@@ -26,13 +26,18 @@ async function PlatformTemplatesContent() {
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
           <div>
-            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href="/dashboard">Pushbike Academy</Link>
+            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href="/dashboard">Pushbike Academy Indonesia</Link>
             <p className="mt-5 text-sm font-semibold text-primary">Pengaturan platform</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Template kurikulum</h1>
           </div>
-          <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/dashboard">
-            Kembali ke dashboard
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/platform/communities">
+              Kelola komunitas
+            </Link>
+            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/dashboard">
+              Kembali ke dashboard
+            </Link>
+          </div>
         </header>
         <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">
           Setiap level template dapat berisi skill dan indikator. Komunitas menyalin satu level sebagai data miliknya sendiri.

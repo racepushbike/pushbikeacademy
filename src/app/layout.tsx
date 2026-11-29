@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Pushbike Academy",
-  description: "Sistem manajemen akademi pushbike untuk banyak komunitas.",
+  title: "Pushbike Academy Indonesia",
+  description: "Tempat bagi komunitas pushbike Indonesia untuk mendampingi Rider lewat latihan dan catatan kemampuan.",
 };
 
 export default function RootLayout({

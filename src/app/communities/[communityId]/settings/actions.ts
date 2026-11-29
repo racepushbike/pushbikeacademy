@@ -1,0 +1,124 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireCommunityAdmin } from "@/lib/communities/admin";
+import { getSupabaseConfig } from "@/lib/supabase/config";
+
+export type CommunitySettingsState = { ok: boolean; message: string };
+
+export async function saveCommunitySettings(
+  _previousState: CommunitySettingsState,
+  formData: FormData,
+): Promise<CommunitySettingsState> {
+  const communityId = String(formData.get("communityId") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim();
+  const logoUrl = String(formData.get("logoUrl") ?? "").trim();
+  const contactPhone = String(formData.get("contactPhone") ?? "").trim();
+  const trainingLocation = String(formData.get("trainingLocation") ?? "").trim();
+
+  if (!isUuid(communityId) || name.length < 1 || name.length > 100 || logoUrl.length > 500 || contactPhone.length > 40 || trainingLocation.length > 200) {
+    return { ok: false, message: "Periksa nama, nomor WhatsApp, dan lokasi." };
+  }
+  if (logoUrl && !isHttpUrl(logoUrl)) return { ok: false, message: "URL logo harus memakai alamat http atau https yang valid." };
+
+  const { supabase, canWrite } = await requireCommunityAdmin(communityId);
+  if (!canWrite) return { ok: false, message: "Komunitas dalam mode baca saja." };
+
+  const { data: community, error: readError } = await supabase
+    .from("communities")
+    .select("logo_url, settings")
+    .eq("id", communityId)
+    .single();
+  if (readError || !community) {
+    await discardUploadedLogo(supabase, logoUrl, communityId);
+    return { ok: false, message: "Pengaturan komunitas belum dapat dimuat." };
+  }
+
+  const currentSettings = community.settings && typeof community.settings === "object" && !Array.isArray(community.settings)
+    ? community.settings as Record<string, unknown>
+    : {};
+  const { error } = await supabase
+    .from("communities")
+    .update({
+      name,
+      logo_url: logoUrl || null,
+      settings: { ...currentSettings, contact_phone: contactPhone || null, training_location: trainingLocation || null },
+    })
+    .eq("id", communityId);
+  if (error) {
+    await discardUploadedLogo(supabase, logoUrl, communityId);
+    return { ok: false, message: "Pengaturan belum berhasil disimpan." };
+  }
+
+  let oldLogoCleanupFailed = false;
+  if (community.logo_url && community.logo_url !== (logoUrl || null)) {
+    const oldLogoPath = getCommunityLogoPath(community.logo_url, communityId);
+    if (oldLogoPath) {
+      const { error: cleanupError } = await supabase.storage.from("community-logos").remove([oldLogoPath]);
+      oldLogoCleanupFailed = Boolean(cleanupError);
+    }
+  }
+
+  revalidatePath(`/communities/${communityId}`);
+  revalidatePath(`/communities/${communityId}/settings`);
+  revalidatePath("/dashboard");
+  return {
+    ok: true,
+    message: oldLogoCleanupFailed
+      ? "Pengaturan disimpan. Logo lama belum terhapus dari penyimpanan."
+      : "Pengaturan komunitas disimpan.",
+  };
+}
+
+export async function archiveOwnCommunity(
+  _previousState: CommunitySettingsState,
+  formData: FormData,
+): Promise<CommunitySettingsState> {
+  const communityId = String(formData.get("communityId") ?? "").trim();
+  if (!isUuid(communityId)) return { ok: false, message: "Komunitas tidak valid." };
+  const { supabase } = await requireCommunityAdmin(communityId);
+  const { error } = await supabase.rpc("archive_community", { p_community_id: communityId });
+  if (error) return { ok: false, message: "Komunitas belum berhasil diarsipkan. Coba lagi." };
+
+  revalidatePath("/dashboard");
+  revalidatePath(`/communities/${communityId}`);
+  return { ok: true, message: "Komunitas diarsipkan. Semua data tetap tersimpan." };
+}
+
+function isHttpUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function isUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function getCommunityLogoPath(value: string, communityId: string) {
+  try {
+    const configuredUrl = new URL(getSupabaseConfig().url);
+    const logoUrl = new URL(value);
+    const objectPrefix = "/storage/v1/object/public/community-logos/";
+    if (logoUrl.origin !== configuredUrl.origin || !logoUrl.pathname.startsWith(objectPrefix)) return null;
+
+    const objectPath = decodeURIComponent(logoUrl.pathname.slice(objectPrefix.length));
+    const [ownerCommunityId, fileName, ...extraPath] = objectPath.split("/");
+    if (ownerCommunityId !== communityId || !fileName || fileName === "." || fileName === ".." || extraPath.length > 0) return null;
+    return objectPath;
+  } catch {
+    return null;
+  }
+}
+
+async function discardUploadedLogo(
+  supabase: Awaited<ReturnType<typeof requireCommunityAdmin>>["supabase"],
+  logoUrl: string,
+  communityId: string,
+) {
+  const path = getCommunityLogoPath(logoUrl, communityId);
+  if (path) await supabase.storage.from("community-logos").remove([path]);
+}

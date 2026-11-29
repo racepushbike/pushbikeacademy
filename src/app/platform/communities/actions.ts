@@ -1,0 +1,146 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requirePlatformAdmin } from "@/lib/platform-admin";
+
+export type CommunityControlState = {
+  ok: boolean;
+  message: string;
+};
+
+export async function updatePlatformCommunity(
+  _previousState: CommunityControlState,
+  formData: FormData,
+): Promise<CommunityControlState> {
+  const communityId = String(formData.get("communityId") ?? "").trim();
+  const operation = String(formData.get("operation") ?? "save");
+  if (!isUuid(communityId)) return { ok: false, message: "Komunitas tidak valid." };
+
+  const { supabase } = await requirePlatformAdmin();
+
+  if (operation === "extend_trial") {
+    const { data: community, error: readError } = await supabase
+      .from("communities")
+      .select("status, trial_ends_at")
+      .eq("id", communityId)
+      .maybeSingle();
+    if (readError || !community) return { ok: false, message: "Data komunitas tidak dapat dimuat." };
+    if (community.status === "suspended") {
+      return { ok: false, message: "Komunitas ditangguhkan. Ubah statusnya sebelum memperpanjang trial." };
+    }
+
+    const currentEnd = new Date(community.trial_ends_at).getTime();
+    const startTime = Math.max(currentEnd, Date.now());
+    const nextEnd = new Date(startTime + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { error } = await supabase
+      .from("communities")
+      .update({ status: "trial", trial_ends_at: nextEnd })
+      .eq("id", communityId);
+    if (error) return { ok: false, message: "Masa trial belum berhasil diperpanjang." };
+
+    revalidatePath("/platform/communities");
+    revalidatePath("/dashboard");
+    return { ok: true, message: "Trial diperpanjang 30 hari." };
+  }
+
+  if (operation !== "save") return { ok: false, message: "Aksi tidak dikenal." };
+
+  const status = String(formData.get("status") ?? "");
+  const plan = String(formData.get("plan") ?? "").trim();
+  const trialEndDate = String(formData.get("trialEndDate") ?? "").trim();
+  const paymentConfirmed = formData.get("paymentConfirmed") === "on";
+  if (!isCommunityStatus(status) || !/^[a-z0-9_-]{1,40}$/.test(plan)) return { ok: false, message: "Pilih status dan paket yang valid." };
+  const { data: community } = await supabase.from("communities").select("plan").eq("id", communityId).maybeSingle();
+  if (!community) return { ok: false, message: "Data komunitas tidak dapat dimuat." };
+  if (plan !== community.plan) {
+    const { data: planRow } = await supabase.from("subscription_plans").select("code").eq("code", plan).eq("active", true).maybeSingle();
+    if (!planRow) return { ok: false, message: "Paket tidak tersedia." };
+  }
+  const parsedTrialEndDate = new Date(`${trialEndDate}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trialEndDate)
+    || Number.isNaN(parsedTrialEndDate.getTime())
+    || parsedTrialEndDate.toISOString().slice(0, 10) !== trialEndDate) {
+    return { ok: false, message: "Pilih tanggal akhir trial yang valid." };
+  }
+  if (status === "active" && !paymentConfirmed) {
+    return { ok: false, message: "Centang konfirmasi pembayaran sebelum mengaktifkan komunitas." };
+  }
+
+  const trialEndsAt = new Date(`${trialEndDate}T23:59:59+07:00`).toISOString();
+  const { error } = await supabase
+    .from("communities")
+    .update({ status, plan, trial_ends_at: trialEndsAt })
+    .eq("id", communityId);
+  if (error) return { ok: false, message: error.code === "23514" && error.message.includes("limits")
+    ? "Jumlah Rider atau pelatih melebihi batas paket yang dipilih."
+    : "Perubahan komunitas belum berhasil disimpan." };
+
+  revalidatePath("/platform/communities");
+  revalidatePath("/dashboard");
+  revalidatePath(`/communities/${communityId}`);
+  return { ok: true, message: status === "active"
+    ? "Pembayaran dikonfirmasi. Komunitas diaktifkan."
+    : "Pengaturan komunitas disimpan." };
+}
+
+export async function reviewCommunityPlanRequest(
+  _previousState: CommunityControlState,
+  formData: FormData,
+): Promise<CommunityControlState> {
+  const requestId = String(formData.get("requestId") ?? "").trim();
+  const approve = formData.get("decision") === "approve";
+  const paymentConfirmed = formData.get("paymentConfirmed") === "on";
+  if (!isUuid(requestId)) return { ok: false, message: "Permintaan tidak valid." };
+  if (approve && !paymentConfirmed) return { ok: false, message: "Konfirmasi pembayaran sebelum menyetujui paket." };
+
+  const { supabase } = await requirePlatformAdmin();
+  const { error } = await supabase.rpc("review_subscription_plan_request", {
+    p_request_id: requestId,
+    p_approve: approve,
+  });
+  if (error) return { ok: false, message: error.code === "23514" && error.message.includes("limits")
+    ? "Jumlah Rider atau pelatih melebihi batas paket. Pilih paket lain atau sesuaikan jumlahnya dahulu."
+    : "Permintaan belum berhasil diproses. Periksa status komunitas dan coba lagi." };
+
+  revalidatePath("/platform/communities");
+  revalidatePath("/dashboard");
+  return { ok: true, message: approve ? "Pembayaran dikonfirmasi dan paket diaktifkan." : "Permintaan paket ditolak." };
+}
+
+export async function restoreArchivedCommunity(
+  _previousState: CommunityControlState,
+  formData: FormData,
+): Promise<CommunityControlState> {
+  const communityId = String(formData.get("communityId") ?? "").trim();
+  if (!isUuid(communityId)) return { ok: false, message: "Komunitas tidak valid." };
+  const { supabase } = await requirePlatformAdmin();
+  const { error } = await supabase.rpc("restore_community", { p_community_id: communityId });
+  if (error) return { ok: false, message: "Komunitas belum berhasil dipulihkan." };
+
+  revalidatePath("/platform/communities");
+  revalidatePath("/dashboard");
+  return { ok: true, message: "Komunitas dipulihkan. Anggota kembali dapat mengakses datanya." };
+}
+
+export async function archivePlatformCommunity(
+  _previousState: CommunityControlState,
+  formData: FormData,
+): Promise<CommunityControlState> {
+  const communityId = String(formData.get("communityId") ?? "").trim();
+  if (!isUuid(communityId)) return { ok: false, message: "Komunitas tidak valid." };
+  const { supabase } = await requirePlatformAdmin();
+  const { error } = await supabase.rpc("archive_community", { p_community_id: communityId });
+  if (error) return { ok: false, message: "Komunitas belum berhasil diarsipkan." };
+
+  revalidatePath("/platform/communities");
+  revalidatePath("/dashboard");
+  return { ok: true, message: "Komunitas diarsipkan. Semua data tetap tersimpan." };
+}
+
+function isCommunityStatus(value: string): value is "trial" | "active" | "expired" | "suspended" {
+  return value === "trial" || value === "active" || value === "expired" || value === "suspended";
+}
+
+function isUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}

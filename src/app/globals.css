@@ -129,6 +129,31 @@
   }
 }
 
+.community-theme {
+  --background: #fbfaf7;
+  --foreground: #17211e;
+  --card: #ffffff;
+  --card-foreground: #17211e;
+  --popover: #ffffff;
+  --popover-foreground: #17211e;
+  --primary: #e76245;
+  --primary-foreground: #ffffff;
+  --secondary: #eff5ee;
+  --secondary-foreground: #34413b;
+  --muted: #f6f7f1;
+  --muted-foreground: #748078;
+  --accent: #eff5ee;
+  --accent-foreground: #17211e;
+  --border: #e9ede6;
+  --input: #d9ded8;
+  --ring: #e76245;
+}
+
+.community-theme h1 {
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
 @media print {
   body {
     background: white !important;

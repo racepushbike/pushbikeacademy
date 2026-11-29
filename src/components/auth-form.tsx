@@ -3,18 +3,22 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { GoogleAuthButton } from "@/components/google-auth-button";
+import { getSafeNextPath } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/client";
 
 type AuthFormProps = {
   mode: "login" | "register";
+  nextPath: string;
 };
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, nextPath }: AuthFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const isRegister = mode === "register";
+  const safeNextPath = getSafeNextPath(nextPath);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,7 +40,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           password,
           options: {
             data: { full_name: fullName },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+            emailRedirectTo: getCallbackUrl(safeNextPath),
           },
         });
 
@@ -46,7 +50,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         }
 
         if (data.session) {
-          router.replace("/dashboard");
+          router.replace(safeNextPath);
           router.refresh();
           return;
         }
@@ -61,7 +65,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         return;
       }
 
-      router.replace("/dashboard");
+      router.replace(safeNextPath);
       router.refresh();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
@@ -71,13 +75,20 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
+    <>
+      <GoogleAuthButton nextPath={safeNextPath} />
+      <div className="my-6 flex items-center gap-4 text-xs text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        <span>atau gunakan email</span>
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      <form className="space-y-4 sm:space-y-5" onSubmit={handleSubmit}>
       {isRegister && (
-        <label className="block space-y-2 text-sm font-medium">
+        <label className="block space-y-2 text-sm font-semibold text-[#34413b]">
           Nama lengkap
           <input
             autoComplete="name"
-            className="h-12 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition placeholder:text-[#9aa39b] focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25"
             maxLength={120}
             name="fullName"
             placeholder="Nama Anda"
@@ -86,11 +97,11 @@ export function AuthForm({ mode }: AuthFormProps) {
         </label>
       )}
 
-      <label className="block space-y-2 text-sm font-medium">
+      <label className="block space-y-2 text-sm font-semibold text-[#34413b]">
         Email
         <input
           autoComplete="email"
-          className="h-12 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition placeholder:text-[#9aa39b] focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25"
           name="email"
           placeholder="nama@email.com"
           required
@@ -98,11 +109,11 @@ export function AuthForm({ mode }: AuthFormProps) {
         />
       </label>
 
-      <label className="block space-y-2 text-sm font-medium">
+      <label className="block space-y-2 text-sm font-semibold text-[#34413b]">
         Kata sandi
         <input
           autoComplete={isRegister ? "new-password" : "current-password"}
-          className="h-12 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition placeholder:text-[#9aa39b] focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25"
           minLength={8}
           name="password"
           placeholder="Minimal 8 karakter"
@@ -112,18 +123,18 @@ export function AuthForm({ mode }: AuthFormProps) {
       </label>
 
       {errorMessage && (
-        <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <p aria-live="polite" className="rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330]">
           {errorMessage}
         </p>
       )}
       {successMessage && (
-        <p aria-live="polite" className="rounded-xl bg-primary/10 px-4 py-3 text-sm text-foreground">
+        <p aria-live="polite" className="rounded-xl border border-[#d5e5d1] bg-[#eff5ee] px-4 py-3 text-sm text-[#426c47]">
           {successMessage}
         </p>
       )}
 
       <button
-        className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-5 font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#e76245] px-5 font-bold text-white shadow-[0_10px_24px_-14px_#bd4934] transition hover:bg-[#d65337] disabled:cursor-not-allowed disabled:opacity-60"
         disabled={isSubmitting}
         type="submit"
       >
@@ -132,10 +143,17 @@ export function AuthForm({ mode }: AuthFormProps) {
 
       <p className="text-center text-sm text-muted-foreground">
         {isRegister ? "Sudah punya akun? " : "Belum punya akun? "}
-        <Link className="font-medium text-foreground underline-offset-4 hover:underline" href={isRegister ? "/login" : "/register"}>
+        <Link className="font-bold text-[#d65337] underline-offset-4 hover:underline" href={isRegister ? "/login" : "/register"}>
           {isRegister ? "Masuk" : "Daftar"}
         </Link>
       </p>
-    </form>
+      </form>
+    </>
   );
+}
+
+function getCallbackUrl(nextPath: string) {
+  const callback = new URL("/auth/callback", window.location.origin);
+  callback.searchParams.set("next", nextPath);
+  return callback.toString();
 }

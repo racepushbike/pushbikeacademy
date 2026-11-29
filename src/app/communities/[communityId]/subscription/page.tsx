@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { PlanRequestForm } from "./plan-request-form";
+import { requireCommunityAdmin } from "@/lib/communities/admin";
+
+export const metadata: Metadata = { title: "Paket komunitas | Pushbike Academy Indonesia" };
+
+export default function CommunitySubscriptionPage({ params }: { params: Promise<{ communityId: string }> }) {
+  return (
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-4 py-6 sm:px-8"><p className="mx-auto max-w-3xl py-16 text-sm text-muted-foreground">Memuat paket…</p></main>}>
+      <SubscriptionContent params={params} />
+    </Suspense>
+  );
+}
+
+async function SubscriptionContent({ params }: { params: Promise<{ communityId: string }> }) {
+  const { communityId } = await params;
+  const { supabase, community, canWrite } = await requireCommunityAdmin(communityId);
+  const [{ data: plans }, { data: currentCommunity }, { data: pendingRequest }] = await Promise.all([
+    supabase.from("subscription_plans").select("code, name, description, max_riders, max_coaches").eq("active", true).neq("code", "trial").order("sort_order"),
+    supabase.from("communities").select("plan").eq("id", communityId).single(),
+    supabase.from("subscription_plan_requests").select("requested_plan, created_at").eq("community_id", communityId).eq("status", "pending").maybeSingle(),
+  ]);
+  const currentPlan = currentCommunity?.plan ?? "trial";
+  const currentPlanName = plans?.find((plan) => plan.code === currentPlan)?.name ?? currentPlan;
+
+  return (
+    <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
+      <div className="mx-auto max-w-3xl">
+        <header className="border-b border-border pb-6">
+          <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>{community.name}</Link>
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+            <div><p className="text-sm font-semibold text-primary">Langganan komunitas</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Paket</h1></div>
+            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>Kembali ke komunitas</Link>
+          </div>
+        </header>
+        <p className="mt-5 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Paket saat ini: <strong className="text-foreground">{currentPlanName}</strong>. Permintaan diproses manual setelah Super Admin menghubungi komunitas.</p>
+        {!canWrite && <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950">Komunitas baca-saja. Anda tetap dapat meminta perubahan paket.</p>}
+        {pendingRequest && <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950">Permintaan paket {pendingRequest.requested_plan} sedang menunggu konfirmasi.</p>}
+        {plans && plans.length > 0
+          ? <PlanRequestForm communityId={communityId} currentPlan={currentPlan} hasPending={Boolean(pendingRequest)} plans={plans} />
+          : <p className="mt-6 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">Daftar paket belum dapat dimuat.</p>}
+      </div>
+    </main>
+  );
+}

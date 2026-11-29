@@ -10,18 +10,24 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 5. `active` tidak punya batas waktu di MVP (pembayaran langganan otomatis ditunda).
 6. Pengingat trial H-7, H-3, H-1 kepada admin komunitas: ditunda setelah MVP. Sementara itu, tampilkan **banner sisa hari trial** di aplikasi.
 7. Perpanjangan dari `expired` ke `trial` atau `active` memulihkan akses tulis seketika.
+8. Paket awal: `trial` tanpa batas Rider/pelatih; `komunitas` maksimal 50 Rider aktif dan 5 pelatih; `akademi` maksimal 200 Rider aktif dan 20 pelatih. Harga belum ditetapkan.
+9. Admin komunitas mengajukan perubahan paket. Super Admin mengonfirmasi pembayaran manual sebelum permintaan disetujui dan paket menjadi aktif. Tidak ada pembayaran otomatis.
+10. Paket dengan batas lebih rendah hanya dapat diaktifkan jika jumlah Rider aktif dan pelatih tidak melewati batasnya.
+11. Komunitas yang diarsipkan tidak dapat diakses anggotanya, tetapi semua data disimpan. Super Admin dapat memulihkan komunitas.
 
 ## 2. Peran dan keanggotaan
 1. Satu akun boleh punya peran berbeda di komunitas berbeda, dan lebih dari satu peran di satu komunitas (misal coach sekaligus parent).
 2. Orang tua dapat memiliki beberapa anak dan bergabung ke beberapa komunitas.
 3. Anak tidak punya akun login; semua akses lewat akun orang tua.
-4. Anak dapat dibuat admin sebelum orang tuanya punya akun (`parent_user_id` kosong), lalu ditautkan setelah orang tua mendaftar. Admin menautkan akun yang sudah terdaftar memakai email; MVP tidak mengirim undangan email. Pelatih juga harus mendaftar lebih dulu sebelum ditautkan ke komunitas.
+4. Admin dapat menautkan akun wali yang sudah ada atau mengundang akun baru saat membuat Rider. Admin dapat menautkan atau mengundang pelatih dari halaman Kelas. Tautan undangan yang kedaluwarsa dapat dikirim ulang sebagai magic link untuk akun yang belum terverifikasi.
+5. Admin dapat mencabut peran anggota di komunitas. Pencabutan wali melepas tautan ke Rider; pencabutan pelatih melepas penugasan kelas. Akun Auth dan riwayat tetap tersimpan. Admin tidak dapat mencabut perannya sendiri atau menghapus admin terakhir komunitas.
 
 ## 3. Kurikulum
 1. Struktur: Level → Skill → Indikator. Semua diatur admin komunitas.
 2. **Template bawaan** dikelola Super Admin. Saat klub memilih template, sistem **menyalin** level, skill, dan indikatornya ke komunitas itu. Perubahan template sesudahnya tidak memengaruhi salinan klub.
-   - Saat ini satu level platform dan seluruh skill serta indikator turunannya dihitung sebagai satu template. Satu paket yang berisi beberapa level memerlukan perubahan skema.
-3. Admin dapat menduplikasi level, skill, atau indikator untuk mempercepat penyusunan.
+   - Saat ini satu level platform dan seluruh skill serta indikator turunannya dihitung sebagai satu template. Admin menyalin template itu ke paket kurikulum komunitasnya; template platform tidak mengelompokkan beberapa level dalam satu pilihan.
+   - Admin komunitas dapat membuat satu paket kurikulum kosong bernama sendiri, lalu menyusun level, skill, dan indikator tanpa memakai template. Template hanya opsi untuk menyalin level ke paket itu.
+3. Admin dapat menduplikasi level beserta skill dan indikator aktif, skill beserta indikator aktif, atau satu indikator. Hasil salinan tidak membawa riwayat penilaian.
 4. **Penguncian:** jika sebuah indikator sudah punya hasil penilaian, kolom `type`, `unit`, dan `direction` **tidak boleh diubah** (ubah nama dan target masih boleh, dengan peringatan bahwa status lama akan dihitung ulang). Untuk perubahan besar, buat indikator baru dan arsipkan yang lama.
 5. Indikator yang sudah punya hasil tidak boleh dihapus permanen. Gunakan `is_archived = true`; riwayat tetap tampil, indikator tidak menerima penilaian baru, dan indikator arsip tidak dihitung untuk progres level.
 

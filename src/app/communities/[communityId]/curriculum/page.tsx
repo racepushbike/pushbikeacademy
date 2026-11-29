@@ -6,7 +6,7 @@ import { requireCommunityAdmin } from "@/lib/communities/admin";
 import { loadCurriculumTree } from "@/lib/curriculum";
 
 export const metadata: Metadata = {
-  title: "Kurikulum | Pushbike Academy",
+  title: "Kurikulum | Pushbike Academy Indonesia",
 };
 
 export default function CurriculumPage({
@@ -15,7 +15,7 @@ export default function CurriculumPage({
   params: Promise<{ communityId: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat kurikulum…</p></main>}>
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat kurikulum…</p></main>}>
       <CurriculumContent params={params} />
     </Suspense>
   );
@@ -28,14 +28,20 @@ async function CurriculumContent({
 }) {
   const { communityId } = await params;
   const { supabase, community, canWrite } = await requireCommunityAdmin(communityId);
+  const curriculumResult = await supabase
+    .from("curricula")
+    .select("id, name")
+    .eq("community_id", communityId)
+    .maybeSingle();
+  const curriculum = curriculumResult.data;
   const [communityTree, templateTree] = await Promise.all([
-    loadCurriculumTree(supabase, communityId),
+    loadCurriculumTree(supabase, communityId, curriculum?.id),
     loadCurriculumTree(supabase, null),
   ]);
-  const loadError = communityTree.error || templateTree.error;
+  const loadError = curriculumResult.error || communityTree.error || templateTree.error;
 
   return (
-    <main className="min-h-screen px-5 py-8 sm:px-8">
+    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-border pb-6">
           <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
@@ -72,7 +78,7 @@ async function CurriculumContent({
                 Belum ada template platform. Super Admin dapat menambah template melalui dashboard platform.
               </p>
             )}
-            <CurriculumManager canWrite={canWrite} communityId={communityId} levels={communityTree.levels} templates={templateTree.levels} />
+            <CurriculumManager canWrite={canWrite} communityId={communityId} curriculum={curriculum} levels={communityTree.levels} templates={templateTree.levels} />
           </section>
         )}
       </div>

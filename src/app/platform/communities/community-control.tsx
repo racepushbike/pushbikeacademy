@@ -1,0 +1,109 @@
+"use client";
+
+import { useActionState } from "react";
+import { archivePlatformCommunity, restoreArchivedCommunity, updatePlatformCommunity, type CommunityControlState } from "./actions";
+
+const initialState: CommunityControlState = { ok: false, message: "" };
+
+type PlatformCommunity = {
+  id: string;
+  name: string;
+  slug: string;
+  status: "trial" | "active" | "expired" | "suspended";
+  plan: string;
+  trial_ends_at: string;
+  created_at: string;
+  archived_at: string | null;
+  count: number;
+  adminNames: string[];
+};
+
+export function CommunityControl({ community, plans }: { community: PlatformCommunity; plans: Array<{ code: string; name: string }> }) {
+  const [state, formAction, pending] = useActionState(updatePlatformCommunity, initialState);
+  const [restoreState, restoreAction, isRestoring] = useActionState(restoreArchivedCommunity, initialState);
+  const [archiveState, archiveAction, isArchiving] = useActionState(archivePlatformCommunity, initialState);
+  const trialEndDate = new Date(community.trial_ends_at).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  const statusLabel = {
+    trial: "Trial",
+    active: "Aktif",
+    expired: "Baca saja",
+    suspended: "Ditangguhkan",
+  }[community.status];
+
+  return (
+    <article className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="break-words text-xl font-semibold tracking-tight">{community.name}</h2>
+          <p className="mt-1 break-all text-sm text-muted-foreground">/komunitas/{community.slug}</p>
+          <div className="mt-3 flex flex-wrap gap-2 text-xs">
+            <span className={`rounded-full px-3 py-1 font-medium ${community.archived_at ? "bg-amber-100 text-amber-950" : "bg-muted"}`}>{community.archived_at ? "Diarsipkan" : statusLabel}</span>
+            <span className="rounded-full bg-muted px-3 py-1 font-medium">Paket: {community.plan}</span>
+            <span className="rounded-full bg-muted px-3 py-1 font-medium">Berakhir: {new Date(community.trial_ends_at).toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" })}</span>
+            <span className="rounded-full bg-muted px-3 py-1 font-medium">{community.count} anggota</span>
+          </div>
+          <p className="mt-3 text-sm text-muted-foreground">Admin: {community.adminNames.length > 0 ? community.adminNames.join(", ") : "Belum ada admin komunitas"}</p>
+        </div>
+        <p className="shrink-0 text-xs text-muted-foreground">Dibuat {new Date(community.created_at).toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" })}</p>
+      </div>
+
+      {community.archived_at ? <form action={restoreAction} className="mt-5 border-t border-border pt-5">
+        <input name="communityId" type="hidden" value={community.id} />
+        <button className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60" disabled={isRestoring} type="submit">{isRestoring ? "Memulihkan…" : "Pulihkan komunitas"}</button>
+        {restoreState.message && <p aria-live="polite" className={`mt-3 rounded-xl px-4 py-3 text-sm ${restoreState.ok ? "bg-emerald-50 text-emerald-900" : "bg-destructive/10 text-destructive"}`}>{restoreState.message}</p>}
+      </form> : <>
+      <form action={formAction} className="mt-5 grid gap-4 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-4">
+        <input name="communityId" type="hidden" value={community.id} />
+        <input name="operation" type="hidden" value="save" />
+        <label className="space-y-2 text-sm font-medium">
+          <span>Status</span>
+          <select className="h-11 w-full rounded-xl border border-input bg-background px-3" defaultValue={community.status} name="status">
+            <option value="trial">Trial</option>
+            <option value="active">Aktif</option>
+            <option value="expired">Baca saja</option>
+            <option value="suspended">Ditangguhkan</option>
+          </select>
+        </label>
+        <label className="space-y-2 text-sm font-medium">
+          <span>Paket</span>
+          <select className="h-11 w-full rounded-xl border border-input bg-background px-3" defaultValue={community.plan} name="plan" required>
+            {!plans.some((plan) => plan.code === community.plan) && <option value={community.plan}>{community.plan}</option>}
+            {plans.map((plan) => <option key={plan.code} value={plan.code}>{plan.name}</option>)}
+          </select>
+        </label>
+        <label className="space-y-2 text-sm font-medium">
+          <span>Akhir trial</span>
+          <input className="h-11 w-full rounded-xl border border-input bg-background px-3" defaultValue={trialEndDate} name="trialEndDate" required type="date" />
+        </label>
+        <div className="flex flex-col justify-end gap-3">
+          <label className="flex min-h-11 items-center gap-2 text-xs text-muted-foreground">
+            <input className="size-4 accent-primary" name="paymentConfirmed" type="checkbox" />
+            Pembayaran dikonfirmasi
+          </label>
+          <button className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60" disabled={pending} type="submit">
+            {pending ? "Menyimpan…" : "Simpan pengaturan"}
+          </button>
+        </div>
+      </form>
+
+      <form action={formAction} className="mt-3">
+        <input name="communityId" type="hidden" value={community.id} />
+        <input name="operation" type="hidden" value="extend_trial" />
+        <button className="min-h-10 rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted disabled:opacity-60" disabled={pending || community.status === "suspended" || community.status === "active"} type="submit">
+          Perpanjang trial 30 hari
+        </button>
+      </form>
+      <form action={archiveAction} className="mt-3" onSubmit={(event) => {
+        if (!window.confirm(`Arsipkan ${community.name}? Semua anggota kehilangan akses, tetapi data tetap tersimpan.`)) event.preventDefault();
+      }}>
+        <input name="communityId" type="hidden" value={community.id} />
+        <button className="min-h-10 rounded-xl border border-destructive/40 px-4 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-60" disabled={isArchiving} type="submit">{isArchiving ? "Mengarsipkan…" : "Arsipkan komunitas"}</button>
+        {archiveState.message && <p aria-live="polite" className={`mt-3 rounded-xl px-4 py-3 text-sm ${archiveState.ok ? "bg-emerald-50 text-emerald-900" : "bg-destructive/10 text-destructive"}`}>{archiveState.message}</p>}
+      </form>
+      </>}
+
+      {state.message && <p aria-live="polite" className={`mt-4 rounded-xl px-4 py-3 text-sm ${state.ok ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" : "bg-destructive/10 text-destructive"}`}>{state.message}</p>}
+      {!community.archived_at && <p className="mt-3 text-xs leading-5 text-muted-foreground">Harga dibahas langsung. Pembayaran dan aktivasi masih dikonfirmasi manual.</p>}
+    </article>
+  );
+}

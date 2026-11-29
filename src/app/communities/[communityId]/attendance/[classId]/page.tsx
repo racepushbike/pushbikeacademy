@@ -6,7 +6,7 @@ import { AttendanceManager, type AttendanceRecord, type AttendanceStatus, type A
 import { requireCommunityStaff } from "@/lib/communities/staff";
 
 export const metadata: Metadata = {
-  title: "Catat Absensi | Pushbike Academy",
+  title: "Catat Absensi | Pushbike Academy Indonesia",
 };
 
 type PageProps = {
@@ -16,7 +16,7 @@ type PageProps = {
 
 export default function ClassAttendancePage({ params, searchParams }: PageProps) {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat absensi…</p></main>}>
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat absensi…</p></main>}>
       <ClassAttendanceContent params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -88,7 +88,7 @@ async function ClassAttendanceContent({ params, searchParams }: PageProps) {
   }));
 
   return (
-    <main className="min-h-screen px-5 py-8 sm:px-8">
+    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-border pb-6">
           <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
