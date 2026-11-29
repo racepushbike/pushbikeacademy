@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { InvoiceManager, type InvoiceRecord, type InvoiceStatus, type InvoiceStudentOption } from "@/components/invoice-manager";
+import { InvoiceManager, type InvoiceRecord, type InvoiceStatus, type InvoiceStudentOption, type InvoiceClassOption } from "@/components/invoice-manager";
 import { requireCommunityBillingAccess } from "@/lib/communities/billing";
 
 export const metadata: Metadata = {
@@ -38,6 +38,7 @@ async function BillingContent({
   const [
     { data: invoiceStudents, error: invoiceStudentsError },
     { data: activeStudents, error: activeStudentsError },
+    { data: classRows, error: classesError },
   ] = await Promise.all([
     invoiceStudentIds.length > 0
       ? supabase
@@ -54,7 +55,24 @@ async function BillingContent({
         .eq("is_active", true)
         .order("name")
       : Promise.resolve({ data: [], error: null }),
+    isAdmin
+      ? supabase
+        .from("classes")
+        .select("id, name")
+        .eq("community_id", communityId)
+        .eq("is_active", true)
+        .order("name")
+      : Promise.resolve({ data: [], error: null }),
   ]);
+
+  const classIds = (classRows ?? []).map((c) => c.id);
+  const { data: enrollmentRows, error: enrollmentsError } = isAdmin && classIds.length > 0
+    ? await supabase
+      .from("enrollments")
+      .select("class_id, student_id")
+      .eq("community_id", communityId)
+      .in("class_id", classIds)
+    : { data: [], error: null };
 
   const parentIds = [...new Set(
     (invoiceStudents ?? [])
@@ -68,13 +86,29 @@ async function BillingContent({
       .in("id", parentIds)
     : { data: [], error: null };
 
-  const loadError = invoicesError || invoiceStudentsError || activeStudentsError || parentProfilesError;
+  const loadError = invoicesError || invoiceStudentsError || activeStudentsError || parentProfilesError || classesError || enrollmentsError;
   const studentById = new Map((invoiceStudents ?? []).map((student) => [student.id, student]));
   const parentPhoneById = new Map((parentProfiles ?? []).map((profile) => [profile.id, profile.phone]));
   const students: InvoiceStudentOption[] = (activeStudents ?? []).map((student) => ({
     id: student.id,
     name: student.name,
   }));
+
+  // Build class → student ids map for bulk invoice target
+  const activeStudentIdSet = new Set(students.map((s) => s.id));
+  const studentIdsByClassId = new Map<string, string[]>();
+  for (const enrollment of enrollmentRows ?? []) {
+    if (!activeStudentIdSet.has(enrollment.student_id)) continue;
+    const list = studentIdsByClassId.get(enrollment.class_id) ?? [];
+    list.push(enrollment.student_id);
+    studentIdsByClassId.set(enrollment.class_id, list);
+  }
+  const classes: InvoiceClassOption[] = (classRows ?? []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    studentIds: studentIdsByClassId.get(c.id) ?? [],
+  }));
+
   const invoices: InvoiceRecord[] = (invoiceRows ?? []).map((invoice) => ({
     id: invoice.id,
     studentId: invoice.student_id,
@@ -128,6 +162,7 @@ async function BillingContent({
         ) : (
           <InvoiceManager
             canWrite={canWrite}
+            classes={classes}
             communityId={communityId}
             invoices={invoices}
             isAdmin={isAdmin}

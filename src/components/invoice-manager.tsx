@@ -11,6 +11,12 @@ export type InvoiceStudentOption = {
   name: string;
 };
 
+export type InvoiceClassOption = {
+  id: string;
+  name: string;
+  studentIds: string[];
+};
+
 export type InvoiceRecord = {
   id: string;
   studentId: string;
@@ -28,6 +34,7 @@ type InvoiceManagerProps = {
   communityId: string;
   invoices: InvoiceRecord[];
   students: InvoiceStudentOption[];
+  classes: InvoiceClassOption[];
   isAdmin: boolean;
   canWrite: boolean;
   today: string;
@@ -81,11 +88,13 @@ export function InvoiceManager({
   communityId,
   invoices,
   students,
+  classes,
   isAdmin,
   canWrite,
   today,
 }: InvoiceManagerProps) {
   const router = useRouter();
+  const [tab, setTab] = useState<"single" | "bulk">("single");
   const [studentId, setStudentId] = useState("");
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
@@ -175,77 +184,107 @@ export function InvoiceManager({
   return (
     <div className="mt-8 space-y-8">
       {isAdmin && canWrite && (
-        <form className="rounded-2xl border border-border bg-card p-5 sm:p-6" onSubmit={createInvoice}>
-          <h2 className="font-semibold">Buat tagihan</h2>
-          {students.length > 0 ? (
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-2 text-sm font-medium">
-                Rider
-                <select
-                  className="h-11 rounded-xl border border-input bg-background px-3"
-                  disabled={isCreating}
-                  onChange={(event) => setStudentId(event.target.value)}
-                  required
-                  value={studentId}
-                >
-                  <option value="">Pilih Rider</option>
-                  {students.map((student) => (
-                    <option key={student.id} value={student.id}>{student.name}</option>
-                  ))}
-                </select>
-              </label>
+        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
+            <button
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${tab === "single" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+              onClick={() => setTab("single")}
+              type="button"
+            >
+              Tagihan satu Rider
+            </button>
+            <button
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${tab === "bulk" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+              onClick={() => setTab("bulk")}
+              type="button"
+            >
+              Tagihan massal
+            </button>
+          </div>
 
-              <label className="grid gap-2 text-sm font-medium">
-                Nama tagihan
-                <input
-                  className="h-11 rounded-xl border border-input bg-background px-3"
-                  disabled={isCreating}
-                  maxLength={120}
-                  onChange={(event) => setTitle(event.target.value)}
-                  required
-                  value={title}
-                />
-              </label>
+          {tab === "single" ? (
+            <form className="mt-4" onSubmit={createInvoice}>
+              <h2 className="font-semibold">Buat tagihan</h2>
+              {students.length > 0 ? (
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <label className="grid gap-2 text-sm font-medium">
+                    Rider
+                    <select
+                      className="h-11 rounded-xl border border-input bg-background px-3"
+                      disabled={isCreating}
+                      onChange={(event) => setStudentId(event.target.value)}
+                      required
+                      value={studentId}
+                    >
+                      <option value="">Pilih Rider</option>
+                      {students.map((student) => (
+                        <option key={student.id} value={student.id}>{student.name}</option>
+                      ))}
+                    </select>
+                  </label>
 
-              <label className="grid gap-2 text-sm font-medium">
-                Jumlah (rupiah)
-                <input
-                  className="h-11 rounded-xl border border-input bg-background px-3"
-                  disabled={isCreating}
-                  min={1}
-                  onChange={(event) => setAmount(event.target.value)}
-                  required
-                  step={1}
-                  type="number"
-                  value={amount}
-                />
-              </label>
+                  <label className="grid gap-2 text-sm font-medium">
+                    Nama tagihan
+                    <input
+                      className="h-11 rounded-xl border border-input bg-background px-3"
+                      disabled={isCreating}
+                      maxLength={120}
+                      onChange={(event) => setTitle(event.target.value)}
+                      required
+                      value={title}
+                    />
+                  </label>
 
-              <label className="grid gap-2 text-sm font-medium">
-                Jatuh tempo <span className="font-normal text-muted-foreground">(opsional)</span>
-                <input
-                  className="h-11 rounded-xl border border-input bg-background px-3"
-                  disabled={isCreating}
-                  onChange={(event) => setDueDate(event.target.value)}
-                  type="date"
-                  value={dueDate}
-                />
-              </label>
-            </div>
+                  <label className="grid gap-2 text-sm font-medium">
+                    Jumlah (rupiah)
+                    <input
+                      className="h-11 rounded-xl border border-input bg-background px-3"
+                      disabled={isCreating}
+                      min={1}
+                      onChange={(event) => setAmount(event.target.value)}
+                      required
+                      step={1}
+                      type="number"
+                      value={amount}
+                    />
+                  </label>
+
+                  <label className="grid gap-2 text-sm font-medium">
+                    Jatuh tempo <span className="font-normal text-muted-foreground">(opsional)</span>
+                    <input
+                      className="h-11 rounded-xl border border-input bg-background px-3"
+                      disabled={isCreating}
+                      onChange={(event) => setDueDate(event.target.value)}
+                      type="date"
+                      value={dueDate}
+                    />
+                  </label>
+                </div>
+              ) : (
+                <p className="mt-3 rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+                  Belum ada Rider aktif. Tambahkan Rider sebelum membuat tagihan.
+                </p>
+              )}
+
+              <button
+                className="mt-5 h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={isCreating || students.length === 0}
+                type="submit"
+              >
+                {isCreating ? "Menyimpan…" : "Buat tagihan"}
+              </button>
+            </form>
           ) : (
-            <p className="mt-3 rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-              Belum ada Rider aktif. Tambahkan Rider sebelum membuat tagihan.
-            </p>
+            <BulkInvoiceForm
+              classes={classes}
+              communityId={communityId}
+              router={router}
+              setErrorMessage={setErrorMessage}
+              setSuccessMessage={setSuccessMessage}
+              students={students}
+            />
           )}
-
-          <button
-            className="mt-5 h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isCreating || students.length === 0}
-            type="submit"
-          >
-            {isCreating ? "Menyimpan…" : "Buat tagihan"}
-          </button>
-        </form>
+        </div>
       )}
 
       <section aria-labelledby="invoice-list-heading">
@@ -352,5 +391,162 @@ export function InvoiceManager({
         </p>
       )}
     </div>
+  );
+}
+
+function BulkInvoiceForm({
+  communityId,
+  students,
+  classes,
+  setErrorMessage,
+  setSuccessMessage,
+  router,
+}: {
+  communityId: string;
+  students: InvoiceStudentOption[];
+  classes: InvoiceClassOption[];
+  setErrorMessage: (v: string) => void;
+  setSuccessMessage: (v: string) => void;
+  router: ReturnType<typeof useRouter>;
+}) {
+  const [bulkTitle, setBulkTitle] = useState("");
+  const [bulkAmount, setBulkAmount] = useState("");
+  const [bulkDueDate, setBulkDueDate] = useState("");
+  const [bulkTarget, setBulkTarget] = useState("all");
+  const [isSaving, setIsSaving] = useState(false);
+
+  const targetStudentIds: string[] = bulkTarget === "all"
+    ? students.map((s) => s.id)
+    : (classes.find((c) => c.id === bulkTarget)?.studentIds ?? []).filter((id) =>
+        students.some((s) => s.id === id)
+      );
+
+  async function handleBulkSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    const invoiceTitle = bulkTitle.trim();
+    if (!invoiceTitle) { setErrorMessage("Masukkan nama tagihan."); return; }
+    const amountInRupiah = Number(bulkAmount);
+    if (!Number.isSafeInteger(amountInRupiah) || amountInRupiah < 1) {
+      setErrorMessage("Masukkan jumlah tagihan dalam rupiah, minimal Rp1.");
+      return;
+    }
+    if (targetStudentIds.length === 0) {
+      setErrorMessage("Tidak ada Rider aktif pada target yang dipilih.");
+      return;
+    }
+    if (!window.confirm(`Buat ${targetStudentIds.length} tagihan "${invoiceTitle}"?`)) return;
+
+    setIsSaving(true);
+    try {
+      const rows = targetStudentIds.map((studentId) => ({
+        community_id: communityId,
+        student_id: studentId,
+        title: invoiceTitle,
+        amount: amountInRupiah,
+        due_date: bulkDueDate || null,
+        status: "unpaid",
+      }));
+
+      const { error } = await createClient().from("invoices").insert(rows);
+      if (error) {
+        setErrorMessage("Tagihan massal belum berhasil dibuat. Coba lagi.");
+        return;
+      }
+      setBulkTitle("");
+      setBulkAmount("");
+      setBulkDueDate("");
+      setBulkTarget("all");
+      setSuccessMessage(`${targetStudentIds.length} tagihan berhasil dibuat.`);
+      router.refresh();
+    } catch {
+      setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <form className="mt-4" onSubmit={handleBulkSubmit}>
+      <h2 className="font-semibold">Buat tagihan massal</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Buat satu tagihan sekaligus untuk semua Rider aktif atau satu kelas.</p>
+      {students.length === 0 ? (
+        <p className="mt-3 rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+          Belum ada Rider aktif. Tambahkan Rider sebelum membuat tagihan.
+        </p>
+      ) : (
+        <>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-2 text-sm font-medium">
+              Target Rider
+              <select
+                className="h-11 rounded-xl border border-input bg-background px-3"
+                disabled={isSaving}
+                onChange={(event) => setBulkTarget(event.target.value)}
+                value={bulkTarget}
+              >
+                <option value="all">Semua Rider aktif</option>
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>Kelas: {c.name}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium">
+              Nama tagihan
+              <input
+                className="h-11 rounded-xl border border-input bg-background px-3"
+                disabled={isSaving}
+                maxLength={120}
+                onChange={(event) => setBulkTitle(event.target.value)}
+                required
+                value={bulkTitle}
+              />
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium">
+              Jumlah (rupiah)
+              <input
+                className="h-11 rounded-xl border border-input bg-background px-3"
+                disabled={isSaving}
+                min={1}
+                onChange={(event) => setBulkAmount(event.target.value)}
+                required
+                step={1}
+                type="number"
+                value={bulkAmount}
+              />
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium">
+              Jatuh tempo <span className="font-normal text-muted-foreground">(opsional)</span>
+              <input
+                className="h-11 rounded-xl border border-input bg-background px-3"
+                disabled={isSaving}
+                onChange={(event) => setBulkDueDate(event.target.value)}
+                type="date"
+                value={bulkDueDate}
+              />
+            </label>
+          </div>
+
+          {targetStudentIds.length > 0 && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Akan membuat <strong>{targetStudentIds.length}</strong> tagihan.
+            </p>
+          )}
+
+          <button
+            className="mt-5 h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={isSaving || targetStudentIds.length === 0}
+            type="submit"
+          >
+            {isSaving ? "Menyimpan…" : `Buat ${targetStudentIds.length} tagihan`}
+          </button>
+        </>
+      )}
+    </form>
   );
 }

@@ -105,6 +105,7 @@ export function AssessmentManager({
   isAdmin,
   canWrite,
 }: AssessmentManagerProps) {
+  const [mode, setMode] = useState<"individual" | "bulk">("individual");
   const [classId, setClassId] = useState("");
   const [studentId, setStudentId] = useState("");
   const [indicatorId, setIndicatorId] = useState("");
@@ -120,55 +121,86 @@ export function AssessmentManager({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <label className={labelClassName}>
-            Kelas
-            <select className={inputClassName} onChange={(event) => {
-              setClassId(event.target.value);
-              setStudentId("");
-            }} value={classId}>
-              <option value="">Pilih kelas</option>
-              {classes.map((classRecord) => (
-                <option key={classRecord.id} value={classRecord.id}>{classRecord.name}</option>
-              ))}
-            </select>
-          </label>
-          <label className={labelClassName}>
-            Rider
-            <select className={inputClassName} disabled={!selectedClass} onChange={(event) => setStudentId(event.target.value)} value={studentId}>
-              <option value="">Pilih Rider</option>
-              {selectedClass?.students.map((student) => (
-                <option key={student.id} value={student.id}>{student.name}</option>
-              ))}
-            </select>
-          </label>
-          <label className={labelClassName}>
-            Indikator
-            <select className={inputClassName} disabled={!selectedStudent} onChange={(event) => setIndicatorId(event.target.value)} value={indicatorId}>
-              <option value="">Pilih indikator</option>
-              {orderedIndicators.map((indicator) => (
-                <option key={indicator.id} value={indicator.id}>
-                  {indicator.levelName} · {indicator.skillName} · {indicator.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+      {/* Tab switcher */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition ${mode === "individual" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+          onClick={() => setMode("individual")}
+          type="button"
+        >
+          Per Rider
+        </button>
+        <button
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition ${mode === "bulk" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+          onClick={() => setMode("bulk")}
+          type="button"
+        >
+          Penilaian massal
+        </button>
+      </div>
 
-        {classes.length === 0 && <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Belum ada kelas aktif yang bisa dinilai.</p>}
-        {selectedClass && selectedClass.students.length === 0 && <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Belum ada Rider aktif yang terdaftar di kelas ini.</p>}
-        {indicators.length === 0 && <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Belum ada indikator kurikulum. Admin perlu menambahkannya di halaman Kurikulum.</p>}
-      </section>
+      {mode === "individual" ? (
+        <>
+          <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <label className={labelClassName}>
+                Kelas
+                <select className={inputClassName} onChange={(event) => {
+                  setClassId(event.target.value);
+                  setStudentId("");
+                }} value={classId}>
+                  <option value="">Pilih kelas</option>
+                  {classes.map((classRecord) => (
+                    <option key={classRecord.id} value={classRecord.id}>{classRecord.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className={labelClassName}>
+                Rider
+                <select className={inputClassName} disabled={!selectedClass} onChange={(event) => setStudentId(event.target.value)} value={studentId}>
+                  <option value="">Pilih Rider</option>
+                  {selectedClass?.students.map((student) => (
+                    <option key={student.id} value={student.id}>{student.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className={labelClassName}>
+                Indikator
+                <select className={inputClassName} disabled={!selectedStudent} onChange={(event) => setIndicatorId(event.target.value)} value={indicatorId}>
+                  <option value="">Pilih indikator</option>
+                  {orderedIndicators.map((indicator) => (
+                    <option key={indicator.id} value={indicator.id}>
+                      {indicator.levelName} · {indicator.skillName} · {indicator.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
-      {selectedStudent && selectedIndicator && (
-        <AssessmentEntry
+            {classes.length === 0 && <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Belum ada kelas aktif yang bisa dinilai.</p>}
+            {selectedClass && selectedClass.students.length === 0 && <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Belum ada Rider aktif yang terdaftar di kelas ini.</p>}
+            {indicators.length === 0 && <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Belum ada indikator kurikulum. Admin perlu menambahkannya di halaman Kurikulum.</p>}
+          </section>
+
+          {selectedStudent && selectedIndicator && (
+            <AssessmentEntry
+              canWrite={canWrite}
+              communityId={communityId}
+              indicator={selectedIndicator}
+              isAdmin={isAdmin}
+              key={`${selectedStudent.id}:${selectedIndicator.id}`}
+              student={selectedStudent}
+              userId={userId}
+            />
+          )}
+        </>
+      ) : (
+        <BulkAssessmentForm
           canWrite={canWrite}
+          classes={classes}
           communityId={communityId}
-          indicator={selectedIndicator}
+          indicators={orderedIndicators}
           isAdmin={isAdmin}
-          key={`${selectedStudent.id}:${selectedIndicator.id}`}
-          student={selectedStudent}
           userId={userId}
         />
       )}
@@ -492,4 +524,292 @@ function indicatorTypeLabel(type: AssessmentIndicatorType) {
     case "rubric": return "Rubrik bertahap";
     case "measured": return "Angka terukur";
   }
+}
+
+type BulkAssessmentFormProps = {
+  communityId: string;
+  classes: AssessmentClass[];
+  indicators: AssessmentIndicator[];
+  userId: string;
+  isAdmin: boolean;
+  canWrite: boolean;
+};
+
+type BulkValueMap = Record<string, string>; // studentId -> value string
+
+function BulkAssessmentForm({ communityId, classes, indicators, userId, canWrite }: BulkAssessmentFormProps) {
+  const [bulkClassId, setBulkClassId] = useState("");
+  const [bulkIndicatorId, setBulkIndicatorId] = useState("");
+  const [values, setValues] = useState<BulkValueMap>({});
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+
+  const selectedClass = classes.find((c) => c.id === bulkClassId);
+  const selectedIndicator = indicators.find((i) => i.id === bulkIndicatorId);
+
+  const config = selectedIndicator ? readConfig(selectedIndicator.config) : {};
+  const minValue = configNumber(config.min);
+  const maxValue = configNumber(config.max);
+  const rubrics = selectedIndicator ? rubricLabels(selectedIndicator) : [];
+  const configReady = !selectedIndicator ? false
+    : selectedIndicator.type === "score"
+      ? minValue !== null && maxValue !== null && maxValue > minValue
+      : selectedIndicator.type === "rubric"
+        ? rubrics.length >= 2
+        : selectedIndicator.type === "measured"
+          ? Boolean(selectedIndicator.unit?.trim())
+          : true;
+
+  function resetForm() {
+    setBulkClassId("");
+    setBulkIndicatorId("");
+    setValues({});
+    setErrorMessage("");
+    setSuccessMessage("");
+  }
+
+  function setStudentValue(studentId: string, value: string) {
+    setValues((prev) => ({ ...prev, [studentId]: value }));
+  }
+
+  async function handleBulkSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedClass || !selectedIndicator) return;
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    // Collect only filled entries
+    const entries: { studentId: string; value: string }[] = [];
+    for (const student of selectedClass.students) {
+      const val = values[student.id]?.trim() ?? "";
+      if (val === "") continue;
+      entries.push({ studentId: student.id, value: val });
+    }
+
+    if (entries.length === 0) {
+      setErrorMessage("Isi minimal satu nilai sebelum menyimpan.");
+      return;
+    }
+
+    // Validate each entry
+    const rows: {
+      community_id: string;
+      student_id: string;
+      indicator_id: string;
+      recorded_by: string;
+      value_num: number | null;
+      value_text: string | null;
+      condition_note: null;
+    }[] = [];
+
+    for (const { studentId, value } of entries) {
+      if (selectedIndicator.type === "checklist") {
+        if (value !== "0" && value !== "1") {
+          setErrorMessage("Pilih Bisa atau Belum bisa untuk semua Rider yang diisi.");
+          return;
+        }
+        rows.push({ community_id: communityId, student_id: studentId, indicator_id: bulkIndicatorId, recorded_by: userId, value_num: Number(value), value_text: null, condition_note: null });
+      } else if (!Number.isFinite(Number(value))) {
+        setErrorMessage("Semua nilai harus berupa angka yang valid.");
+        return;
+      } else {
+        const num = Number(value);
+        if (selectedIndicator.type === "score" && (minValue !== null && maxValue !== null) && (num < minValue || num > maxValue)) {
+          setErrorMessage(`Nilai harus di antara ${minValue} dan ${maxValue}.`);
+          return;
+        }
+        if (selectedIndicator.type === "rubric" && (!Number.isInteger(num) || num < 1 || num > rubrics.length)) {
+          setErrorMessage("Pilih tahap rubrik yang tersedia.");
+          return;
+        }
+        rows.push({
+          community_id: communityId,
+          student_id: studentId,
+          indicator_id: bulkIndicatorId,
+          recorded_by: userId,
+          value_num: num,
+          value_text: selectedIndicator.type === "rubric" ? rubrics[num - 1] : null,
+          condition_note: null,
+        });
+      }
+    }
+
+    setIsSaving(true);
+    try {
+      const { error } = await createClient().from("assessment_results").insert(rows);
+      if (error) {
+        setErrorMessage("Penilaian massal belum berhasil disimpan. Periksa koneksi, lalu coba lagi.");
+        return;
+      }
+      setSuccessMessage(`${rows.length} penilaian berhasil disimpan.`);
+      setValues({});
+    } catch {
+      setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+      <h2 className="font-semibold">Penilaian massal</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Pilih satu kelas dan satu indikator, lalu isi nilai untuk semua Rider sekaligus.
+      </p>
+
+      {!canWrite && (
+        <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+          Komunitas dalam mode baca saja. Penilaian baru tidak dapat disimpan.
+        </p>
+      )}
+
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <label className={labelClassName}>
+          Kelas
+          <select
+            className={inputClassName}
+            disabled={isSaving}
+            onChange={(event) => {
+              setBulkClassId(event.target.value);
+              setValues({});
+              setErrorMessage("");
+              setSuccessMessage("");
+            }}
+            value={bulkClassId}
+          >
+            <option value="">Pilih kelas</option>
+            {classes.filter((c) => c.id !== "all").map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        </label>
+
+        <label className={labelClassName}>
+          Indikator
+          <select
+            className={inputClassName}
+            disabled={isSaving || !bulkClassId}
+            onChange={(event) => {
+              setBulkIndicatorId(event.target.value);
+              setValues({});
+              setErrorMessage("");
+              setSuccessMessage("");
+            }}
+            value={bulkIndicatorId}
+          >
+            <option value="">Pilih indikator</option>
+            {indicators.map((indicator) => (
+              <option key={indicator.id} value={indicator.id}>
+                {indicator.levelName} · {indicator.skillName} · {indicator.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {selectedClass && selectedIndicator && (
+        <>
+          {!configReady && (
+            <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+              Pengaturan indikator belum lengkap. Admin perlu memperbaikinya di halaman Kurikulum.
+            </p>
+          )}
+
+          {selectedClass.students.length === 0 ? (
+            <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+              Belum ada Rider aktif di kelas ini.
+            </p>
+          ) : configReady && canWrite ? (
+            <form className="mt-4" onSubmit={handleBulkSave}>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <p className="text-sm font-medium">
+                  {indicatorTypeLabel(selectedIndicator.type)}
+                  {selectedIndicator.unit && ` · Satuan: ${selectedIndicator.unit}`}
+                </p>
+                <span className="text-xs text-muted-foreground">{selectedClass.students.length} Rider</span>
+              </div>
+
+              <div className="space-y-2">
+                {selectedClass.students.map((student) => {
+                  const val = values[student.id] ?? "";
+                  return (
+                    <div
+                      className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background px-4 py-3"
+                      key={student.id}
+                    >
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium">{student.name}</span>
+
+                      {selectedIndicator.type === "checklist" ? (
+                        <div className="flex gap-2">
+                          {[{ value: "1", label: "Bisa" }, { value: "0", label: "Belum bisa" }].map((opt) => (
+                            <label
+                              className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${val === opt.value ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}
+                              key={opt.value}
+                            >
+                              <input
+                                checked={val === opt.value}
+                                className="sr-only"
+                                disabled={isSaving}
+                                name={`checklist-${student.id}`}
+                                onChange={() => setStudentValue(student.id, opt.value)}
+                                type="radio"
+                                value={opt.value}
+                              />
+                              {opt.label}
+                            </label>
+                          ))}
+                        </div>
+                      ) : selectedIndicator.type === "rubric" ? (
+                        <select
+                          className="h-9 rounded-lg border border-input bg-background px-2 text-sm"
+                          disabled={isSaving}
+                          onChange={(event) => setStudentValue(student.id, event.target.value)}
+                          value={val}
+                        >
+                          <option value="">—</option>
+                          {rubrics.map((label, idx) => (
+                            <option key={`${idx}:${label}`} value={idx + 1}>{idx + 1}. {label}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          className="h-9 w-28 rounded-lg border border-input bg-background px-3 text-sm"
+                          disabled={isSaving}
+                          max={maxValue ?? undefined}
+                          min={minValue ?? undefined}
+                          onChange={(event) => setStudentValue(student.id, event.target.value)}
+                          placeholder="—"
+                          step="any"
+                          type="number"
+                          value={val}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {errorMessage && (
+                <p aria-live="polite" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>
+              )}
+              {successMessage && (
+                <p aria-live="polite" className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{successMessage}</p>
+              )}
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button className={buttonClassName} disabled={isSaving} type="submit">
+                  {isSaving ? "Menyimpan…" : "Simpan semua nilai"}
+                </button>
+                <button className={secondaryButtonClassName} disabled={isSaving} onClick={resetForm} type="button">
+                  Reset pilihan
+                </button>
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">Rider yang kolom nilainya kosong tidak akan disimpan.</p>
+            </form>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
 }
