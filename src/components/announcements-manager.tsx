@@ -1,0 +1,213 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+
+export type AnnouncementItem = {
+  id: string;
+  title: string;
+  content: string;
+  class_name: string | null;
+  created_at: string;
+};
+
+export type AnnouncementClassOption = {
+  id: string;
+  name: string;
+};
+
+export function AnnouncementsManager({
+  communityId,
+  userId,
+  canWrite,
+  classes,
+  announcements,
+}: {
+  communityId: string;
+  userId: string;
+  canWrite: boolean;
+  classes: AnnouncementClassOption[];
+  announcements: AnnouncementItem[];
+}) {
+  const router = useRouter();
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [classId, setClassId] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setMessage(null);
+    setError(null);
+
+    const supabase = createClient();
+    const { error: err } = await supabase.from("announcements").insert({
+      community_id: communityId,
+      class_id: classId || null,
+      title: title.trim(),
+      content: content.trim(),
+      created_by: userId,
+    });
+
+    if (err) {
+      setError(err.message);
+      setSaving(false);
+      return;
+    }
+
+    setTitle("");
+    setContent("");
+    setClassId("");
+    setMessage("Pengumuman dipublikasikan.");
+    setSaving(false);
+    router.refresh();
+  }
+
+  async function handleDelete(id: string) {
+    setBusyId(id);
+    setError(null);
+    setMessage(null);
+    const supabase = createClient();
+    const { error: err } = await supabase.from("announcements").delete().eq("id", id);
+    if (err) setError(err.message);
+    else {
+      setMessage("Pengumuman dihapus.");
+      router.refresh();
+    }
+    setBusyId(null);
+  }
+
+  return (
+    <div className="space-y-6">
+      {message && (
+        <p className="rounded-xl border border-[#c6dec8] bg-[#edf5eb] px-4 py-3 text-sm text-[#355f39]">
+          {message}
+        </p>
+      )}
+      {error && (
+        <p className="rounded-xl border border-[#f0c7cf] bg-[#faedf0] px-4 py-3 text-sm text-[#9e384b]">
+          {error}
+        </p>
+      )}
+
+      {canWrite && (
+        <section className="rounded-2xl border border-[#e5e2db] bg-white p-5 sm:p-6">
+          <h2 className="mb-4 text-lg font-semibold text-[#17211e]">
+            Buat Pengumuman Baru
+          </h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#4a5550]">
+                  Judul Pengumuman *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Contoh: Perubahan Lokasi Latihan Minggu Ini"
+                  className="w-full rounded-xl border border-[#dcd8cf] px-3 py-2 text-sm outline-none focus:border-[#17211e]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#4a5550]">
+                  Target Penerima
+                </label>
+                <select
+                  value={classId}
+                  onChange={(e) => setClassId(e.target.value)}
+                  className="w-full rounded-xl border border-[#dcd8cf] bg-white px-3 py-2 text-sm outline-none focus:border-[#17211e]"
+                >
+                  <option value="">Semua Anggota Komunitas</option>
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      Khusus Kelas: {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#4a5550]">
+                Isi Pengumuman *
+              </label>
+              <textarea
+                required
+                rows={3}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="Tulis informasi penting untuk coach dan orang tua..."
+                className="w-full rounded-xl border border-[#dcd8cf] px-3 py-2 text-sm outline-none focus:border-[#17211e]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-xl bg-[#17211e] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50"
+            >
+              {saving ? "Mengirim..." : "Publikasikan Pengumuman"}
+            </button>
+          </form>
+        </section>
+      )}
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold text-[#17211e]">Daftar Pengumuman</h2>
+        {announcements.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078]">
+            Belum ada pengumuman.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {announcements.map((a) => (
+              <article
+                key={a.id}
+                className="rounded-2xl border border-[#e5e2db] bg-white p-4 sm:p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold text-[#17211e]">{a.title}</h3>
+                      <span className="rounded-full bg-[#edf4fa] px-2.5 py-0.5 text-xs font-medium text-[#356389]">
+                        {a.class_name ? `Kelas: ${a.class_name}` : "Semua Anggota"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-[#748078]">
+                      {new Date(a.created_at).toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </p>
+                  </div>
+                  {canWrite && (
+                    <button
+                      type="button"
+                      disabled={busyId === a.id}
+                      onClick={() => handleDelete(a.id)}
+                      className="rounded-xl border border-[#dcd8cf] px-3 py-1.5 text-xs font-medium text-[#9e384b] hover:bg-[#faedf0] disabled:opacity-50"
+                    >
+                      Hapus
+                    </button>
+                  )}
+                </div>
+                <p className="mt-3 whitespace-pre-line text-sm text-[#4a5550]">
+                  {a.content}
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

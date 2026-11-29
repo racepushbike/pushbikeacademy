@@ -28,9 +28,9 @@ async function RegisterContent({
   const params = await searchParams;
   return (
     <AccountPageShell
-      description="Buat akun pengurus untuk mendirikan dan mengelola komunitas pushbike."
-      eyebrow="Untuk pengurus komunitas"
-      title="Daftar pengelola komunitas"
+      description="Daftarkan akun untuk mengelola komunitas pushbike Anda. Coach dan orang tua Rider mendaftar melalui undangan dari admin komunitas."
+      eyebrow="Pushbike Academy Indonesia"
+      title="Buat akun baru"
     >
       <AuthForm mode="register" nextPath={getSafeNextPath(params.next)} />
     </AccountPageShell>

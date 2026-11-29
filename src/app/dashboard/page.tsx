@@ -55,6 +55,7 @@ async function DashboardContent() {
   }
 
   const roles = new Map(memberships?.map((membership) => [membership.community_id, membership.role]));
+  const isParentOnly = Boolean(memberships?.length && memberships.every((m) => m.role === "parent"));
   return (
     <main className="min-h-screen bg-[#fbfaf7] px-4 py-5 text-[#17211e] sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl">
@@ -64,6 +65,9 @@ async function DashboardContent() {
             <span className="flex flex-col leading-none"><span>PUSHBIKE<span className="text-[#e76245]">ACADEMY</span></span><span className="mt-1 text-[8px] font-bold tracking-[.24em] text-[#64716b]">INDONESIA</span></span>
           </Link>
           <div className="flex flex-wrap items-center gap-2">
+            {isParentOnly && (
+              <Link className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-[#64716b] transition hover:bg-white hover:text-[#17211e]" href="/children">Profil anak &amp; pendaftaran</Link>
+            )}
             {platformAdmin && <>
               <Link className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-[#64716b] transition hover:bg-white hover:text-[#17211e]" href="/platform/communities">Komunitas platform</Link>
               <Link className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-[#64716b] transition hover:bg-white hover:text-[#17211e]" href="/platform/communities#plan-requests">Permintaan paket</Link>

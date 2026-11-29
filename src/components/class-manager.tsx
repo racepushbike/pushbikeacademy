@@ -72,7 +72,7 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
         });
 
       if (error) {
-        setErrorMessage("Kelas belum berhasil dibuat. Periksa kembali data kelas dan pelatih.");
+        setErrorMessage("Kelas belum berhasil dibuat. Periksa kembali data kelas dan coach.");
         return;
       }
 
@@ -107,7 +107,7 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
         </label>
 
         <label className="block space-y-2 text-sm font-medium">
-          Pelatih
+          coach
           <select
             className="h-11 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
             disabled={!canWrite || isSubmitting || coaches.length === 0}
@@ -115,7 +115,7 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
             required
             value={coachUserId}
           >
-            <option value="">Pilih pelatih</option>
+            <option value="">Pilih coach</option>
             {coaches.map((coach) => (
               <option key={coach.id} value={coach.id}>{coach.name}</option>
             ))}
@@ -161,7 +161,7 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
 
       {coaches.length === 0 && (
         <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
-          Tautkan akun pelatih yang sudah terdaftar di formulir di atas sebelum membuat kelas.
+          Tautkan akun coach yang sudah terdaftar di formulir di atas sebelum membuat kelas.
         </p>
       )}
       {errorMessage && (
@@ -314,7 +314,7 @@ export function ClassManager({
                   <div>
                     <h3 className="font-semibold">{classRecord.name}</h3>
                     <p className="mt-2 text-sm text-muted-foreground">
-                      Pelatih: {classRecord.coach_user_id ? coachNames.get(classRecord.coach_user_id) ?? "Akun tertaut" : "Belum ditautkan"}
+                      coach: {classRecord.coach_user_id ? coachNames.get(classRecord.coach_user_id) ?? "Akun tertaut" : "Belum ditautkan"}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                       {classRecord.schedule && <span>{classRecord.schedule}</span>}
@@ -337,7 +337,7 @@ export function ClassManager({
         ) : (
           <div className="mt-4 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
             <p className="font-medium">Belum ada kelas</p>
-            <p className="mt-1 text-sm text-muted-foreground">Tautkan pelatih, lalu buat kelas pertama.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Tautkan coach, lalu buat kelas pertama.</p>
           </div>
         )}
       </section>

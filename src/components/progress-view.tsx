@@ -246,7 +246,7 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
 
             {meetsPassRule && nextLevel && (
               <p className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">
-                Rider memenuhi syarat naik ke {nextLevel.name}. Kenaikan level tetap dikonfirmasi admin atau pelatih.
+                Rider memenuhi syarat naik ke {nextLevel.name}. Kenaikan level tetap dikonfirmasi admin atau coach.
               </p>
             )}
             {meetsPassRule && !nextLevel && (
@@ -330,7 +330,7 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
       </section>
 
       <section aria-labelledby="coach-notes-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <h2 className="text-xl font-semibold" id="coach-notes-heading">Catatan pelatih</h2>
+        <h2 className="text-xl font-semibold" id="coach-notes-heading">Catatan coach</h2>
         {notes.length > 0 ? (
           <div className="mt-4 space-y-3">
             {notes.map((note) => <article className="rounded-xl border border-border p-4" key={note.id}>
@@ -338,7 +338,7 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
               <time className="mt-2 block text-xs text-muted-foreground" dateTime={note.createdAt}>{formatDate(note.createdAt)}</time>
             </article>)}
           </div>
-        ) : <p className="mt-3 text-sm text-muted-foreground">Belum ada catatan yang dibagikan pelatih.</p>}
+        ) : <p className="mt-3 text-sm text-muted-foreground">Belum ada catatan yang dibagikan coach.</p>}
       </section>
 
       <section aria-labelledby="home-exercises-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-6">

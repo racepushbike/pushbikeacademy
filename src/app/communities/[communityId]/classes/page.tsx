@@ -66,7 +66,7 @@ async function ClassesContent({
 
   const coachOptions: CoachOption[] = (coachProfiles ?? []).map((profile) => ({
     id: profile.id,
-    name: profile.full_name || "Pelatih",
+    name: profile.full_name || "Coach",
   }));
   const classRecords: ClassRecord[] = classes ?? [];
   const studentOptions: StudentOption[] = students ?? [];

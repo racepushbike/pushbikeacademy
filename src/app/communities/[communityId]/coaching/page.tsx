@@ -115,7 +115,7 @@ async function CoachingContent({ params }: { params: Promise<{ communityId: stri
           </Link>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-primary">Untuk admin dan pelatih</p>
+              <p className="text-sm font-semibold text-primary">Untuk admin dan coach</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Catatan dan latihan</h1>
             </div>
             <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>

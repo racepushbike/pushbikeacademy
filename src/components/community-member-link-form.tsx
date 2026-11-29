@@ -21,7 +21,7 @@ export function CommunityMemberLinkForm({ communityId, role, canWrite }: Communi
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const isCoach = role === "coach";
-  const title = isCoach ? "Tambahkan pelatih" : "Tautkan akun orang tua";
+  const title = isCoach ? "Tambahkan coach" : "Tautkan akun orang tua";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,10 +42,10 @@ export function CommunityMemberLinkForm({ communityId, role, canWrite }: Communi
         setEmail("");
         setFullName("");
         setSuccessMessage(result.status === "invited"
-          ? "Undangan terkirim. Pelatih akan menerima email untuk membuat kata sandi."
+          ? "Undangan terkirim. coach akan menerima email untuk membuat kata sandi."
           : result.status === "resent"
-            ? "Tautan baru terkirim. Minta pelatih memakai email terbaru untuk membuat kata sandi."
-          : "Akun pelatih yang sudah terdaftar berhasil ditautkan.");
+            ? "Tautan baru terkirim. Minta coach memakai email terbaru untuk membuat kata sandi."
+          : "Akun coach yang sudah terdaftar berhasil ditautkan.");
         router.refresh();
         return;
       }
@@ -80,14 +80,14 @@ export function CommunityMemberLinkForm({ communityId, role, canWrite }: Communi
         <h2 className="font-semibold">{title}</h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
           {isCoach
-            ? "Isi nama dan email pelatih. Akun yang sudah ada akan ditautkan; jika belum ada, kami kirim undangan untuk membuat kata sandi."
+            ? "Isi nama dan email coach. Akun yang sudah ada akan ditautkan; jika belum ada, kami kirim undangan untuk membuat kata sandi."
             : "Orang tua perlu membuat akun terlebih dahulu. Formulir ini tidak mengirim undangan email."}
         </p>
       </div>
 
       {isCoach && (
         <label className="mt-4 block space-y-2 text-sm font-medium">
-          Nama lengkap pelatih
+          Nama lengkap coach
           <input
             autoComplete="name"
             className="h-11 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
@@ -103,7 +103,7 @@ export function CommunityMemberLinkForm({ communityId, role, canWrite }: Communi
       )}
 
       <label className="mt-4 block space-y-2 text-sm font-medium">
-        {isCoach ? "Email pelatih" : "Email akun orang tua"}
+        {isCoach ? "Email coach" : "Email akun orang tua"}
         <input
           autoComplete="email"
           className="h-11 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
@@ -132,7 +132,7 @@ export function CommunityMemberLinkForm({ communityId, role, canWrite }: Communi
         disabled={!canWrite || isSubmitting}
         type="submit"
       >
-        {isSubmitting ? (isCoach ? "Memproses…" : "Menautkan…") : (isCoach ? "Tambahkan pelatih" : "Tautkan akun")}
+        {isSubmitting ? (isCoach ? "Memproses…" : "Menautkan…") : (isCoach ? "Tambahkan coach" : "Tautkan akun")}
       </button>
     </form>
   );

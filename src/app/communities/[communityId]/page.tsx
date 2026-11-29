@@ -77,29 +77,39 @@ async function CommunityContent({
     description: string;
     icon: LucideIcon;
     iconStyle: string;
-    number: string;
   }[] = [];
 
   if (isAdmin) {
     operationLinks.push(
-      { href: `${route}/students`, title: "Rider", description: "Tambah, ubah, dan nonaktifkan Rider.", icon: UsersRound, iconStyle: "bg-[#fff0e7] text-[#d96a45]", number: "01" },
-      { href: `${route}/classes`, title: "Kelas", description: "Atur jadwal, pelatih, dan daftar Rider.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2]", number: "02" },
-      { href: `${route}/curriculum`, title: "Kurikulum", description: "Susun level, skill, dan indikator klub.", icon: BookOpenCheck, iconStyle: "bg-[#edf5eb] text-[#57835a]", number: "03" },
-      { href: `${route}/members`, title: "Anggota", description: "Lihat pelatih dan wali, cabut akses, atau kirim tautan baru.", icon: UsersRound, iconStyle: "bg-[#f2eef8] text-[#82659a]", number: "04" },
+      { href: `${route}/students`, title: "Rider", description: "Tambah, ubah, dan nonaktifkan Rider.", icon: UsersRound, iconStyle: "bg-[#fff0e7] text-[#d96a45]" },
+      { href: `${route}/classes`, title: "Kelas", description: "Atur jadwal, coach, dan daftar Rider.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2]" },
+      { href: `${route}/registrations`, title: "Pendaftaran", description: "Verifikasi pendaftaran reguler dan Free Trial.", icon: ClipboardCheck, iconStyle: "bg-[#fff4e5] text-[#9a5b13]" },
+      { href: `${route}/coaches`, title: "Rekap Coach", description: "Lihat jumlah sesi mengajar dan coach pengganti.", icon: UsersRound, iconStyle: "bg-[#edf4fa] text-[#5a82a2]" },
+      { href: `${route}/curriculum`, title: "Kurikulum", description: "Susun level, skill, dan indikator komunitas.", icon: BookOpenCheck, iconStyle: "bg-[#edf5eb] text-[#57835a]" },
+      { href: `${route}/members`, title: "Anggota", description: "Lihat coach dan wali, cabut akses, atau kirim tautan baru.", icon: UsersRound, iconStyle: "bg-[#f2eef8] text-[#82659a]" },
     );
   }
 
   if (isStaff) {
     operationLinks.push(
-      { href: `${route}/attendance`, title: "Absensi", description: "Catat kehadiran per kelas dan pertemuan.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2]", number: isAdmin ? "05" : "01" },
-      { href: `${route}/assessments`, title: "Penilaian", description: "Catat dan koreksi hasil kemampuan Rider.", icon: ClipboardCheck, iconStyle: "bg-[#f2eef8] text-[#82659a]", number: isAdmin ? "06" : "02" },
-      { href: `${route}/coaching`, title: "Catatan dan latihan", description: "Bagikan catatan serta saran latihan Rider.", icon: NotebookPen, iconStyle: "bg-[#faedf0] text-[#bf6376]", number: isAdmin ? "07" : "03" },
+      { href: `${route}/attendance`, title: "Absensi", description: "Catat kehadiran per kelas dan pertemuan.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2]" },
+      { href: `${route}/assessments`, title: "Penilaian", description: "Catat dan koreksi hasil kemampuan Rider.", icon: ClipboardCheck, iconStyle: "bg-[#f2eef8] text-[#82659a]" },
+      { href: `${route}/coaching`, title: "Catatan dan latihan", description: "Bagikan catatan serta saran latihan Rider.", icon: NotebookPen, iconStyle: "bg-[#faedf0] text-[#bf6376]" },
+      { href: `${route}/races`, title: "Riwayat Lomba", description: "Catat event, kategori, dan podium Rider.", icon: ClipboardCheck, iconStyle: "bg-[#fff4e5] text-[#9a5b13]" },
     );
   }
 
+  operationLinks.push({
+    href: `${route}/announcements`,
+    title: "Pengumuman",
+    description: "Informasi resmi komunitas untuk semua anggota atau per kelas.",
+    icon: NotebookPen,
+    iconStyle: "bg-[#edf5eb] text-[#57835a]",
+  });
+
   if (canViewBilling) {
     if (isParent) {
-      operationLinks.push({ href: `${route}/schedule`, title: "Jadwal dan kehadiran", description: "Lihat jadwal kelas dan catatan hadir Rider.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2]", number: isAdmin ? "08" : "01" });
+      operationLinks.push({ href: `${route}/schedule`, title: "Jadwal dan kehadiran", description: "Lihat jadwal kelas dan catatan hadir Rider.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2]" });
     }
     operationLinks.push({
       href: `${route}/billing`,
@@ -107,19 +117,16 @@ async function CommunityContent({
       description: isAdmin ? "Buat tagihan dan catat pembayaran." : "Lihat tagihan Rider Anda.",
       icon: WalletCards,
       iconStyle: "bg-[#fbf4df] text-[#a78333]",
-      number: isAdmin ? (isParent ? "09" : "08") : isParent ? "02" : "04",
     });
     if (isParent) {
-      operationLinks.push({ href: `${route}/progress`, title: "Progres Rider", description: "Lihat perkembangan dan riwayat penilaian anak.", icon: Heart, iconStyle: "bg-[#edf5eb] text-[#57835a]", number: isAdmin ? "10" : "03" });
+      operationLinks.push({ href: `${route}/progress`, title: "Progres Rider", description: "Lihat perkembangan dan riwayat penilaian anak.", icon: Heart, iconStyle: "bg-[#edf5eb] text-[#57835a]" });
     }
   }
 
   if (isAdmin) {
-    const settingsNumber = String(operationLinks.length + 1).padStart(2, "0");
-    const subscriptionNumber = String(operationLinks.length + 2).padStart(2, "0");
     operationLinks.push(
-      { href: `${route}/settings`, title: "Pengaturan komunitas", description: "Ubah nama, logo, kontak, dan lokasi latihan.", icon: UsersRound, iconStyle: "bg-[#edf4fa] text-[#5a82a2]", number: settingsNumber },
-      { href: `${route}/subscription`, title: "Paket", description: "Lihat batas paket dan minta perubahan langganan.", icon: WalletCards, iconStyle: "bg-[#fbf4df] text-[#a78333]", number: subscriptionNumber },
+      { href: `${route}/settings`, title: "Pengaturan komunitas", description: "Ubah nama, logo, kontak, dan lokasi latihan.", icon: UsersRound, iconStyle: "bg-[#edf4fa] text-[#5a82a2]" },
+      { href: `${route}/subscription`, title: "Paket", description: "Lihat batas paket dan minta perubahan langganan.", icon: WalletCards, iconStyle: "bg-[#fbf4df] text-[#a78333]" },
     );
   }
 
@@ -201,11 +208,11 @@ async function CommunityContent({
               <p className="max-w-lg text-sm leading-6 text-[#748078]">Pilih bagian yang ingin Anda kelola. Akses fitur mengikuti peran Anda di komunitas.</p>
             </div>
             <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
-              {operationLinks.map(({ href, title, description, icon: Icon, iconStyle, number }) => (
+              {operationLinks.map(({ href, title, description, icon: Icon, iconStyle }, index) => (
                 <Link className="group relative flex min-h-40 flex-col rounded-[1.5rem] border border-[#e9ede6] bg-white p-5 transition hover:-translate-y-1 hover:border-[#e76245]/35 hover:shadow-[0_20px_45px_-30px_rgba(35,57,45,.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e76245] sm:p-6" href={href} key={title}>
                   <div className="flex items-start justify-between gap-3">
                     <span className={`flex size-11 items-center justify-center rounded-2xl ${iconStyle}`}><Icon size={21} /></span>
-                    <span className="text-xs font-extrabold tracking-[.14em] text-[#aab2aa]">{number}</span>
+                    <span className="text-xs font-extrabold tracking-[.14em] text-[#aab2aa]">{String(index + 1).padStart(2, "0")}</span>
                   </div>
                   <h3 className="mt-5 text-lg font-extrabold tracking-tight group-hover:text-[#d65337]">{title}</h3>
                   <p className="mt-1.5 text-sm leading-6 text-[#748078]">{description}</p>

@@ -1,0 +1,112 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import {
+  ChildrenManager,
+  type ChildWithHealth,
+  type ParentRegistrationItem,
+} from "@/components/children-manager";
+
+export const metadata: Metadata = {
+  title: "Profil Anak & Pendaftaran | Pushbike Academy Indonesia",
+};
+
+export default function ChildrenPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] sm:px-8 sm:py-8">
+          <p className="mx-auto max-w-5xl py-16 text-sm">Memuat profil anak…</p>
+        </main>
+      }
+    >
+      <ChildrenContent />
+    </Suspense>
+  );
+}
+
+async function ChildrenContent() {
+  await connection();
+  const supabase = await createClient();
+  const { data: authData } = await supabase.auth.getClaims();
+  const userId = authData?.claims.sub;
+  if (!userId) redirect("/login");
+
+  const [{ data: childrenRows }, { data: regRows }] = await Promise.all([
+    supabase
+      .from("children")
+      .select("id, full_name, birth_date, gender, child_health_info(emergency_contact_name, emergency_contact_phone, medical_notes)")
+      .eq("owner_user_id", userId)
+      .is("archived_at", null)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("registrations")
+      .select("id, community_id, registration_type, status, payment_proof_path, rejected_reason, created_at, communities(name), classes(name, registration_fee), children(full_name)")
+      .eq("registered_by", userId)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  const initialChildren: ChildWithHealth[] = (childrenRows ?? []).map((row) => {
+    const healthRaw = Array.isArray(row.child_health_info)
+      ? row.child_health_info[0]
+      : row.child_health_info;
+    return {
+      id: row.id,
+      full_name: row.full_name,
+      birth_date: row.birth_date,
+      gender: row.gender,
+      health: healthRaw ?? null,
+    };
+  });
+
+  const registrations: ParentRegistrationItem[] = (regRows ?? []).map((row) => {
+    const comm = Array.isArray(row.communities) ? row.communities[0] : row.communities;
+    const cls = Array.isArray(row.classes) ? row.classes[0] : row.classes;
+    const ch = Array.isArray(row.children) ? row.children[0] : row.children;
+    return {
+      id: row.id,
+      community_id: row.community_id,
+      community_name: comm?.name ?? "Komunitas",
+      class_name: cls?.name ?? "Kelas",
+      child_name: ch?.full_name ?? "Anak",
+      registration_type: (row.registration_type as "regular" | "trial") ?? "regular",
+      status: row.status,
+      registration_fee: Number(cls?.registration_fee ?? 0),
+      payment_proof_path: row.payment_proof_path,
+      rejected_reason: row.rejected_reason,
+      created_at: row.created_at,
+    };
+  });
+
+  return (
+    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] sm:px-8 sm:py-8">
+      <div className="mx-auto max-w-4xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <Link
+              href="/dashboard"
+              className="text-xs font-medium text-[#748078] hover:text-[#17211e]"
+            >
+              ← Kembali ke Dashboard
+            </Link>
+            <h1 className="mt-1 text-2xl font-bold text-[#17211e]">
+              Profil Anak & Pendaftaran
+            </h1>
+            <p className="text-sm text-[#748078]">
+              Kelola data anak, kontak darurat, catatan medis, dan status pendaftaran kelas atau trial.
+            </p>
+          </div>
+        </div>
+
+        <ChildrenManager
+          userId={userId}
+          initialChildren={initialChildren}
+          registrations={registrations}
+        />
+      </div>
+    </main>
+  );
+}

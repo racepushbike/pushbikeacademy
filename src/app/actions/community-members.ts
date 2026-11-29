@@ -72,10 +72,10 @@ async function addMember(formData: FormData, role: "coach" | "parent"): Promise<
   }
 
   if (linkError.code !== "P0002") {
-    if (linkError.code === "23514" && linkError.message.includes("batas pelatih")) {
-      return { ok: false, message: "Paket komunitas sudah mencapai batas pelatih. Ajukan perubahan paket di menu Paket." };
+    if (linkError.code === "23514" && linkError.message.includes("batas coach")) {
+      return { ok: false, message: "Paket komunitas sudah mencapai batas coach. Ajukan perubahan paket di menu Paket." };
     }
-    return { ok: false, message: `Akun ${role === "coach" ? "pelatih" : "wali"} belum berhasil ditambahkan. Coba lagi.` };
+    return { ok: false, message: `Akun ${role === "coach" ? "coach" : "wali"} belum berhasil ditambahkan. Coba lagi.` };
   }
 
   const adminClient = createSupabaseAdminClient();

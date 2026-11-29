@@ -22,7 +22,7 @@ type Props = {
   serviceKeyAvailable: boolean;
 };
 
-const roleLabels = { admin: "Admin", coach: "Pelatih", parent: "Orang tua" };
+const roleLabels = { admin: "Admin", coach: "Coach", parent: "Orang tua" };
 
 export function MemberControls({ communityId, member, canWrite, canRevoke, serviceKeyAvailable }: Props) {
   const [revokeState, revokeAction, isRevoking] = useActionState(revokeCommunityMember, initialState);

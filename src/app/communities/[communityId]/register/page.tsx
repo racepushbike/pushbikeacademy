@@ -1,0 +1,121 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import {
+  ClassRegistrationForm,
+  type ChildOption,
+  type OpenClassOption,
+} from "@/components/class-registration-form";
+
+export const metadata: Metadata = {
+  title: "Daftar Kelas & Trial | Pushbike Academy Indonesia",
+};
+
+export default function CommunityRegisterPage({
+  params,
+}: {
+  params: Promise<{ communityId: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] sm:px-8 sm:py-8">
+          <p className="mx-auto max-w-3xl py-16 text-sm">Memuat halaman pendaftaran…</p>
+        </main>
+      }
+    >
+      <CommunityRegisterContent params={params} />
+    </Suspense>
+  );
+}
+
+async function CommunityRegisterContent({
+  params,
+}: {
+  params: Promise<{ communityId: string }>;
+}) {
+  await connection();
+  const { communityId } = await params;
+  const supabase = await createClient();
+  const { data: authData } = await supabase.auth.getClaims();
+  const userId = authData?.claims.sub;
+  if (!userId) redirect("/login");
+
+  const [{ data: community }, { data: profile }, { data: openClasses }, { data: childrenRows }] =
+    await Promise.all([
+      supabase
+        .from("communities")
+        .select("id, name, public_registration_enabled")
+        .eq("id", communityId)
+        .maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("phone")
+        .eq("id", userId)
+        .maybeSingle(),
+      supabase
+        .from("classes")
+        .select("id, name, schedule, location, registration_fee, min_age, max_age")
+        .eq("community_id", communityId)
+        .eq("is_active", true)
+        .eq("registration_open", true)
+        .order("name"),
+      supabase
+        .from("children")
+        .select("id, full_name, birth_date")
+        .eq("owner_user_id", userId)
+        .is("archived_at", null)
+        .order("full_name"),
+    ]);
+
+  if (!community) notFound();
+
+  const classes: OpenClassOption[] = (openClasses ?? []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    schedule: c.schedule,
+    location: c.location,
+    registration_fee: Number(c.registration_fee ?? 0),
+    min_age: c.min_age,
+    max_age: c.max_age,
+  }));
+
+  const childrenList: ChildOption[] = childrenRows ?? [];
+  const hasWhatsapp = Boolean(profile?.phone && profile.phone.trim().length > 0);
+
+  return (
+    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] sm:px-8 sm:py-8">
+      <div className="mx-auto max-w-3xl space-y-6">
+        <div>
+          <Link
+            href="/children"
+            className="text-xs font-medium text-[#748078] hover:text-[#17211e]"
+          >
+            ← Kembali ke Profil Anak & Pendaftaran
+          </Link>
+          <h1 className="mt-1 text-2xl font-bold text-[#17211e]">
+            Daftar Kelas / Free Trial — {community.name}
+          </h1>
+          <p className="text-sm text-[#748078]">
+            Pilih anak dan kelas yang tersedia, lalu kirim pendaftaran untuk diverifikasi admin.
+          </p>
+        </div>
+
+        {!community.public_registration_enabled ? (
+          <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078]">
+            Pendaftaran mandiri untuk komunitas ini sedang ditutup oleh admin.
+          </p>
+        ) : (
+          <ClassRegistrationForm
+            classes={classes}
+            childrenList={childrenList}
+            hasWhatsapp={hasWhatsapp}
+          />
+        )}
+      </div>
+    </main>
+  );
+}

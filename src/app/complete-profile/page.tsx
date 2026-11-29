@@ -15,7 +15,7 @@ export default function CompleteProfilePage({
   searchParams: Promise<{ next?: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="community-theme flex min-h-screen items-center justify-center bg-background px-5 text-foreground"><p className="text-sm text-muted-foreground">Memuat profilâ€¦</p></main>}>
+    <Suspense fallback={<main className="community-theme flex min-h-screen items-center justify-center bg-background px-5 text-foreground"><p className="text-sm text-muted-foreground">Memuat profil…</p></main>}>
       <CompleteProfileContent searchParams={searchParams} />
     </Suspense>
   );

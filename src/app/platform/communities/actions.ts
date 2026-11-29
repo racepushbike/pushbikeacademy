@@ -72,7 +72,7 @@ export async function updatePlatformCommunity(
     .update({ status, plan, trial_ends_at: trialEndsAt })
     .eq("id", communityId);
   if (error) return { ok: false, message: error.code === "23514" && error.message.includes("limits")
-    ? "Jumlah Rider atau pelatih melebihi batas paket yang dipilih."
+    ? "Jumlah Rider atau coach melebihi batas paket yang dipilih."
     : "Perubahan komunitas belum berhasil disimpan." };
 
   revalidatePath("/platform/communities");
@@ -99,7 +99,7 @@ export async function reviewCommunityPlanRequest(
     p_approve: approve,
   });
   if (error) return { ok: false, message: error.code === "23514" && error.message.includes("limits")
-    ? "Jumlah Rider atau pelatih melebihi batas paket. Pilih paket lain atau sesuaikan jumlahnya dahulu."
+    ? "Jumlah Rider atau coach melebihi batas paket. Pilih paket lain atau sesuaikan jumlahnya dahulu."
     : "Permintaan belum berhasil diproses. Periksa status komunitas dan coba lagi." };
 
   revalidatePath("/platform/communities");

@@ -29,7 +29,7 @@ export function PlanRequestForm({
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-2 font-semibold">{plan.name}{plan.code === currentPlan && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">Paket saat ini</span>}</span>
               <span className="mt-1 block text-sm leading-6 text-muted-foreground">{plan.description}</span>
-              <span className="mt-2 block text-xs text-muted-foreground">Batas: {plan.max_riders === null ? "tanpa batas Rider" : `${plan.max_riders} Rider`} · {plan.max_coaches === null ? "tanpa batas pelatih" : `${plan.max_coaches} pelatih`}</span>
+              <span className="mt-2 block text-xs text-muted-foreground">Batas: {plan.max_riders === null ? "tanpa batas Rider" : `${plan.max_riders} Rider`} · {plan.max_coaches === null ? "tanpa batas coach" : `${plan.max_coaches} coach`}</span>
             </span>
           </span>
         </label>

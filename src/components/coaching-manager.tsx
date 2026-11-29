@@ -297,7 +297,7 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
   return (
     <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div>
-        <h3 className="text-lg font-semibold">Catatan pelatih</h3>
+        <h3 className="text-lg font-semibold">Catatan coach</h3>
         <p className="mt-1 text-sm text-muted-foreground">Pilih apakah catatan terlihat oleh orang tua.</p>
       </div>
       <form className="mt-4 space-y-4" onSubmit={submit}>

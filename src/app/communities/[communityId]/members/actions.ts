@@ -56,7 +56,7 @@ export async function revokeCommunityMember(
       .update({ coach_user_id: null })
       .eq("community_id", communityId)
       .eq("coach_user_id", userId);
-    if (error) return { ok: false, message: "Penugasan pelatih ke kelas belum berhasil dilepas." };
+    if (error) return { ok: false, message: "Penugasan coach ke kelas belum berhasil dilepas." };
   }
 
   const { error } = await supabase
