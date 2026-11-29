@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { SiteFooter } from "@/components/site-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { formatIdr, PUBLIC_PRICING_PLANS } from "@/lib/pricing";
 import {
   ArrowDown,
   ArrowRight,
@@ -97,6 +98,7 @@ export default function Home() {
         <nav className="hidden items-center gap-8 text-sm font-semibold text-[#64716b] dark:text-[#9aa89e] md:flex" aria-label="Navigasi utama">
           <a href="#fitur" className="transition hover:text-[#17211e] dark:hover:text-[#edf2ee]">Fitur</a>
           <a href="#cara-kerja" className="transition hover:text-[#17211e] dark:hover:text-[#edf2ee]">Cara kerja</a>
+          <a href="#harga" className="transition hover:text-[#17211e] dark:hover:text-[#edf2ee]">Harga</a>
           <a href="#untuk-siapa" className="transition hover:text-[#17211e] dark:hover:text-[#edf2ee]">Untuk siapa</a>
         </nav>
         <div className="hidden items-center gap-2 sm:gap-3 md:flex">
@@ -113,6 +115,7 @@ export default function Home() {
             <div className="absolute right-0 top-12 z-30 flex w-52 flex-col gap-1 rounded-2xl border border-[#e9ede6] bg-white p-2 shadow-xl dark:border-[#28352e] dark:bg-[#161f1b]">
               <a href="#fitur" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#46534d] hover:bg-[#f5f6f2] dark:text-[#d3dfd6] dark:hover:bg-[#1e2a23]">Fitur</a>
               <a href="#cara-kerja" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#46534d] hover:bg-[#f5f6f2] dark:text-[#d3dfd6] dark:hover:bg-[#1e2a23]">Cara kerja</a>
+              <a href="#harga" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#46534d] hover:bg-[#f5f6f2] dark:text-[#d3dfd6] dark:hover:bg-[#1e2a23]">Harga</a>
               <a href="#untuk-siapa" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#46534d] hover:bg-[#f5f6f2] dark:text-[#d3dfd6] dark:hover:bg-[#1e2a23]">Untuk siapa</a>
               <div className="my-1 border-t border-[#edf0eb] dark:border-[#28352e]" />
               <Link href="/login" className="rounded-xl px-4 py-3 text-sm font-bold text-[#46534d] hover:bg-[#f5f6f2] dark:text-[#d3dfd6] dark:hover:bg-[#1e2a23]">Masuk</Link>
@@ -258,6 +261,101 @@ export default function Home() {
             ))}
           </div>
         </div>
+      </section>
+
+      <section id="harga" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#df6949]">Paket &amp; biaya langganan</p>
+          <h2 className="mt-4 text-3xl font-black tracking-[-.035em] sm:text-5xl">Biaya flat per komunitas, bukan per anak.</h2>
+          <p className="mt-4 text-base leading-7 text-[#748078] dark:text-[#9aa89e]">
+            Mulai gratis 30 hari penuh. Setelah masa uji coba selesai, pilih paket sesuai jumlah Rider aktif dan coach di komunitas Anda.
+          </p>
+        </div>
+
+        <div className="mt-12 grid gap-5 lg:grid-cols-3">
+          {PUBLIC_PRICING_PLANS.map((plan) => (
+            <article
+              key={plan.code}
+              className={`relative flex flex-col rounded-[1.75rem] border p-6 sm:p-8 ${
+                plan.highlighted
+                  ? "border-[#e76245] bg-white shadow-[0_24px_60px_-34px_rgba(231,98,69,.38)] dark:border-[#e76245] dark:bg-[#161f1b] dark:shadow-none"
+                  : "border-[#e9ede6] bg-white dark:border-[#28352e] dark:bg-[#161f1b]"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-xl font-extrabold tracking-tight">{plan.name}</h3>
+                {plan.badge && (
+                  <span
+                    className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                      plan.highlighted
+                        ? "bg-[#fff0e7] text-[#d96a45] dark:bg-[#311f18] dark:text-[#f08b5c]"
+                        : "bg-[#eff5ee] text-[#476b4c] dark:bg-[#1c2b1e] dark:text-[#8fd18b]"
+                    }`}
+                  >
+                    {plan.badge}
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-baseline gap-2">
+                {plan.monthlyPriceIdr === 0 ? (
+                  <span className="text-3xl font-black tracking-tight">Gratis</span>
+                ) : (
+                  <>
+                    <span className="text-3xl font-black tracking-tight">
+                      {plan.monthlyPriceIdr !== null ? formatIdr(plan.monthlyPriceIdr) : "Custom"}
+                    </span>
+                    <span className="text-sm font-medium text-[#748078] dark:text-[#9aa89e]">/ bulan</span>
+                  </>
+                )}
+                {plan.regularMonthlyPriceIdr && plan.monthlyPriceIdr !== null && plan.regularMonthlyPriceIdr > plan.monthlyPriceIdr && (
+                  <span className="text-xs font-semibold text-[#89928b] line-through dark:text-[#7c8c82]">
+                    {formatIdr(plan.regularMonthlyPriceIdr)}
+                  </span>
+                )}
+              </div>
+
+              <p className="mt-3 text-sm leading-6 text-[#748078] dark:text-[#9aa89e]">{plan.description}</p>
+
+              <div className="mt-5 rounded-xl bg-[#f6f7f1] px-4 py-3 text-xs font-bold text-[#34413b] dark:bg-[#1b2420] dark:text-[#d3dfd6]">
+                {plan.maxRidersLabel} · {plan.maxCoachesLabel}
+              </div>
+
+              <ul className="mt-5 flex-1 space-y-2.5 text-sm text-[#46534d] dark:text-[#c7d4cb]">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2">
+                    <Check size={16} className="mt-0.5 shrink-0 text-[#57945c] dark:text-[#7bc279]" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <Link
+                href={plan.ctaHref}
+                className={`mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition ${
+                  plan.highlighted
+                    ? "bg-[#e76245] text-white shadow-[0_10px_24px_-12px_#bd4934] hover:bg-[#d65337]"
+                    : "border border-[#d9ded8] bg-[#fbfaf7] text-[#17211e] hover:border-[#aab9aa] dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee] dark:hover:border-[#496154]"
+                }`}
+              >
+                {plan.ctaLabel} <ArrowRight size={16} />
+              </Link>
+            </article>
+          ))}
+        </div>
+
+        <p className="mt-6 text-center text-sm text-[#748078] dark:text-[#9aa89e]">
+          Butuh kapasitas di atas 200 Rider atau multi-cabang? Hubungi tim kami melalui{" "}
+          <a
+            href="https://racepushbike.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-[#e76245] underline-offset-4 hover:underline"
+          >
+            racepushbike.com
+          </a>{" "}
+          untuk paket khusus. Pembayaran langganan dikonfirmasi manual oleh Super Admin.
+        </p>
       </section>
 
       <section className="px-5 py-16 sm:px-8 sm:py-20 lg:px-12">
