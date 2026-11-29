@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import {
   ArrowDown,
   ArrowRight,
-  Bike,
   CalendarCheck2,
   ChartNoAxesCombined,
   Check,
@@ -90,10 +90,15 @@ export default function Home() {
   return (
     <main className="overflow-hidden bg-[#fbfaf7] text-[#17211e]">
       <header className="relative z-20 mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-5 sm:px-8 lg:px-12">
-        <Link href="/" className="flex items-center gap-3" aria-label="Pushbike Academy Indonesia beranda">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-[#e76245] text-white shadow-sm">
-            <Bike size={23} strokeWidth={2.4} />
-          </span>
+        <Link href="/" className="flex items-center gap-2.5" aria-label="Pushbike Academy Indonesia beranda">
+          <Image
+            src="/logo.png"
+            alt="Pushbike Academy Indonesia"
+            width={40}
+            height={40}
+            className="size-10 object-contain"
+            priority
+          />
           <span className="flex flex-col leading-none">
             <span className="text-sm font-extrabold tracking-tight sm:text-base">PUSHBIKE<span className="text-[#e76245]">ACADEMY</span></span>
             <span className="mt-1 text-[8px] font-bold tracking-[.24em] text-[#64716b]">INDONESIA</span>
