@@ -8,6 +8,7 @@ Paket kurikulum komunitas ditambahkan di `supabase/migrations/20261129090000_cre
 Paket langganan, permintaan paket, dan arsip komunitas ditambahkan di `supabase/migrations/20261129120000_community_settings_subscriptions_archive.sql`.
 Bucket logo komunitas dan policy Storage ditambahkan di `supabase/migrations/20261129140000_community_logo_storage.sql`.
 Harga paket langganan (`monthly_price_idr` dan `regular_monthly_price_idr`) ditambahkan di `supabase/migrations/20261130031000_subscription_plan_pricing.sql`.
+Kolom profil tambahan Rider dan bucket foto privat `student-photos` ditambahkan di `supabase/migrations/20261130033000_student_profile_fields_and_photos.sql`.
 Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
 
 ## Prinsip desain
@@ -42,7 +43,7 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 ### Rider, kelas, absensi
 | Tabel | Isi |
 |---|---|
-| `students` | Rider (anak): `name`, `birth_date`, `parent_user_id`, `current_level_id`, `racepushbike_rider_id`, `is_active` |
+| `students` | Rider (anak): `name`, `birth_date`, `gender`, `photo_path`, `emergency_contact_name`, `emergency_contact_phone`, `medical_notes`, `plate_number`, `bike_size`, `parent_user_id`, `current_level_id`, `racepushbike_rider_id`, `is_active` |
 | `classes` | Kelas: `coach_user_id`, `name`, `schedule`, `location`, `capacity` |
 | `enrollments` | Rider terdaftar di kelas (unik per anak dan kelas) |
 | `sessions` | Pertemuan kelas pada tanggal tertentu (unik per kelas dan tanggal) |
