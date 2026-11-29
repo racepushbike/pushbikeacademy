@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
   ChildrenManager,
   type ChildWithHealth,
@@ -18,7 +19,7 @@ export default function ChildrenPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] sm:px-8 sm:py-8">
+        <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] dark:bg-[#0f1512] dark:text-[#9aa89e] sm:px-8 sm:py-8">
           <p className="mx-auto max-w-5xl py-16 text-sm">Memuat profil anak…</p>
         </main>
       }
@@ -82,23 +83,24 @@ async function ChildrenContent() {
   });
 
   return (
-    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] sm:px-8 sm:py-8">
+    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] dark:bg-[#0f1512] dark:text-[#edf2ee] sm:px-8 sm:py-8">
       <div className="mx-auto max-w-4xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start justify-between gap-3">
           <div>
             <Link
               href="/dashboard"
-              className="text-xs font-medium text-[#748078] hover:text-[#17211e]"
+              className="text-xs font-medium text-[#748078] hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:text-[#edf2ee]"
             >
               ← Kembali ke Dashboard
             </Link>
-            <h1 className="mt-1 text-2xl font-bold text-[#17211e]">
+            <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">
               Profil Anak & Pendaftaran
             </h1>
-            <p className="text-sm text-[#748078]">
+            <p className="text-sm text-[#748078] dark:text-[#9aa89e]">
               Kelola data anak, kontak darurat, catatan medis, dan status pendaftaran kelas atau trial.
             </p>
           </div>
+          <ThemeToggle />
         </div>
 
         <ChildrenManager

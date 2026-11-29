@@ -58,10 +58,10 @@ export function CommunityCreateForm() {
 
   return (
     <form className="mt-7 space-y-4 sm:mt-8 sm:space-y-5" onSubmit={handleSubmit}>
-      <label className="block space-y-2 text-sm font-semibold text-[#34413b]">
+      <label className="block space-y-2 text-sm font-semibold text-[#34413b] dark:text-[#d3dfd6]">
         Nama komunitas
         <input
-          className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition placeholder:text-[#9aa39b] focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25"
+          className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition placeholder:text-[#9aa39b] focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25 dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee] dark:placeholder:text-[#66776c]"
           maxLength={100}
           minLength={1}
           onChange={(event) => handleNameChange(event.target.value)}
@@ -71,14 +71,14 @@ export function CommunityCreateForm() {
         />
       </label>
 
-      <label className="block space-y-2 text-sm font-semibold text-[#34413b]">
+      <label className="block space-y-2 text-sm font-semibold text-[#34413b] dark:text-[#d3dfd6]">
         Alamat komunitas
-        <div className="flex h-12 items-center rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-3 transition focus-within:border-[#e76245] focus-within:ring-2 focus-within:ring-[#e76245]/25 sm:px-4">
-          <span className="shrink-0 text-sm font-normal text-[#89928b]">/komunitas/</span>
+        <div className="flex h-12 items-center rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-3 transition focus-within:border-[#e76245] focus-within:ring-2 focus-within:ring-[#e76245]/25 dark:border-[#2e3d35] dark:bg-[#0f1512] sm:px-4">
+          <span className="shrink-0 text-sm font-normal text-[#89928b] dark:text-[#9aa89e]">/komunitas/</span>
           <input
             autoCapitalize="none"
             autoComplete="off"
-            className="h-full min-w-0 flex-1 bg-transparent pl-1 text-base font-normal text-[#17211e] outline-none placeholder:text-[#9aa39b]"
+            className="h-full min-w-0 flex-1 bg-transparent pl-1 text-base font-normal text-[#17211e] outline-none placeholder:text-[#9aa39b] dark:text-[#edf2ee] dark:placeholder:text-[#66776c]"
             maxLength={50}
             minLength={3}
             onChange={(event) => {
@@ -91,17 +91,17 @@ export function CommunityCreateForm() {
             value={slug}
           />
         </div>
-        <span className="block text-xs font-normal text-[#89928b]">
+        <span className="block text-xs font-normal text-[#89928b] dark:text-[#9aa89e]">
           Gunakan huruf kecil, angka, atau tanda hubung.
         </span>
       </label>
 
-      <p className="rounded-xl border border-[#e9ede6] bg-[#f6f7f1] px-4 py-3 text-sm leading-6 text-[#64716b]">
+      <p className="rounded-xl border border-[#e9ede6] bg-[#f6f7f1] px-4 py-3 text-sm leading-6 text-[#64716b] dark:border-[#28352e] dark:bg-[#1b2420] dark:text-[#9aa89e]">
         Akun Anda menjadi admin komunitas. Trial gratis 30 hari dimulai saat komunitas dibuat.
       </p>
 
       {errorMessage && (
-        <p aria-live="polite" className="rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330]">
+        <p aria-live="polite" className="rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330] dark:border-[#5a2b20] dark:bg-[#2d1814] dark:text-[#f8a998]">
           {errorMessage}
         </p>
       )}

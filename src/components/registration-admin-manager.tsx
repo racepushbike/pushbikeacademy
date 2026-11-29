@@ -18,12 +18,12 @@ export type AdminRegistrationItem = {
 };
 
 const STATUS_BADGE: Record<string, { label: string; style: string }> = {
-  pending_payment: { label: "Menunggu Bayar", style: "bg-[#fff4e5] text-[#9a5b13]" },
-  pending_verification: { label: "Perlu Verifikasi", style: "bg-[#edf4fa] text-[#356389]" },
-  active: { label: "Aktif", style: "bg-[#edf5eb] text-[#3c6e41]" },
-  waitlisted: { label: "Waitlist", style: "bg-[#f2eef8] text-[#6d4c8a]" },
-  rejected: { label: "Ditolak", style: "bg-[#faedf0] text-[#9e384b]" },
-  cancelled: { label: "Dibatalkan", style: "bg-[#f1f2f0] text-[#6a736e]" },
+  pending_payment: { label: "Menunggu Bayar", style: "bg-[#fff4e5] text-[#9a5b13] dark:bg-[#332717] dark:text-[#f4b860]" },
+  pending_verification: { label: "Perlu Verifikasi", style: "bg-[#edf4fa] text-[#356389] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
+  active: { label: "Aktif", style: "bg-[#edf5eb] text-[#3c6e41] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
+  waitlisted: { label: "Waitlist", style: "bg-[#f2eef8] text-[#6d4c8a] dark:bg-[#282032] dark:text-[#c5a7df]" },
+  rejected: { label: "Ditolak", style: "bg-[#faedf0] text-[#9e384b] dark:bg-[#2d161b] dark:text-[#f5a3b3]" },
+  cancelled: { label: "Dibatalkan", style: "bg-[#f1f2f0] text-[#6a736e] dark:bg-[#1e2a23] dark:text-[#9aa89e]" },
 };
 
 export function RegistrationAdminManager({
@@ -124,22 +124,22 @@ export function RegistrationAdminManager({
   return (
     <div className="space-y-6">
       {message && (
-        <p className="rounded-xl border border-[#c6dec8] bg-[#edf5eb] px-4 py-3 text-sm text-[#355f39]">
+        <p className="rounded-xl border border-[#c6dec8] bg-[#edf5eb] px-4 py-3 text-sm text-[#355f39] dark:border-[#2c4430] dark:bg-[#1a291e] dark:text-[#9bd598]">
           {message}
         </p>
       )}
       {error && (
-        <p className="rounded-xl border border-[#f0c7cf] bg-[#faedf0] px-4 py-3 text-sm text-[#9e384b]">
+        <p className="rounded-xl border border-[#f0c7cf] bg-[#faedf0] px-4 py-3 text-sm text-[#9e384b] dark:border-[#5a2b35] dark:bg-[#2d161b] dark:text-[#f5a3b3]">
           {error}
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5e2db] bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5e2db] bg-white p-4 dark:border-[#28352e] dark:bg-[#161f1b]">
         <div>
-          <p className="text-sm font-semibold text-[#17211e]">
+          <p className="text-sm font-semibold text-[#17211e] dark:text-[#edf2ee]">
             Status Pendaftaran Mandiri Komunitas
           </p>
-          <p className="text-xs text-[#748078]">
+          <p className="text-xs text-[#748078] dark:text-[#9aa89e]">
             {publicRegistrationEnabled
               ? "Aktif — orang tua dapat mendaftar ke kelas yang dibuka."
               : "Nonaktif — orang tua belum dapat mengirim pendaftaran mandiri."}
@@ -151,8 +151,8 @@ export function RegistrationAdminManager({
           onClick={togglePublicRegistration}
           className={`rounded-xl px-4 py-2 text-xs font-medium ${
             publicRegistrationEnabled
-              ? "border border-[#dcd8cf] bg-white text-[#17211e] hover:bg-[#f4f2ec]"
-              : "bg-[#17211e] text-white hover:bg-[#2b3a35]"
+              ? "border border-[#dcd8cf] bg-white text-[#17211e] hover:bg-[#f4f2ec] dark:border-[#2e3d35] dark:bg-[#1b2420] dark:text-[#edf2ee] dark:hover:bg-[#222e28]"
+              : "bg-[#17211e] text-white hover:bg-[#2b3a35] dark:bg-[#e76245] dark:hover:bg-[#d65337]"
           }`}
         >
           {toggling
@@ -177,8 +177,8 @@ export function RegistrationAdminManager({
             onClick={() => setFilterType(key)}
             className={`rounded-xl px-3 py-1.5 text-xs font-medium ${
               filterType === key
-                ? "bg-[#17211e] text-white"
-                : "border border-[#dcd8cf] bg-white text-[#4a5550]"
+                ? "bg-[#17211e] text-white dark:bg-[#e76245]"
+                : "border border-[#dcd8cf] bg-white text-[#4a5550] dark:border-[#28352e] dark:bg-[#161f1b] dark:text-[#c7d4cb]"
             }`}
           >
             {label}
@@ -187,7 +187,7 @@ export function RegistrationAdminManager({
       </div>
 
       {filtered.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078]">
+        <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078] dark:border-[#2e3d35] dark:bg-[#161f1b] dark:text-[#9aa89e]">
           Belum ada pendaftaran masuk.
         </p>
       ) : (
@@ -195,7 +195,7 @@ export function RegistrationAdminManager({
           {filtered.map((reg) => {
             const badge = STATUS_BADGE[reg.status] ?? {
               label: reg.status,
-              style: "bg-[#f1f2f0] text-[#6a736e]",
+              style: "bg-[#f1f2f0] text-[#6a736e] dark:bg-[#1e2a23] dark:text-[#9aa89e]",
             };
             const canApprove =
               reg.status === "pending_verification" || reg.status === "pending_payment";
@@ -208,17 +208,17 @@ export function RegistrationAdminManager({
             return (
               <div
                 key={reg.id}
-                className="rounded-2xl border border-[#e5e2db] bg-white p-4"
+                className="rounded-2xl border border-[#e5e2db] bg-white p-4 dark:border-[#28352e] dark:bg-[#161f1b]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-[#17211e]">{reg.child_name}</span>
+                      <span className="font-semibold text-[#17211e] dark:text-[#edf2ee]">{reg.child_name}</span>
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                           reg.registration_type === "trial"
-                            ? "bg-[#fff0e7] text-[#c75832]"
-                            : "bg-[#edf4fa] text-[#356389]"
+                            ? "bg-[#fff0e7] text-[#c75832] dark:bg-[#311f18] dark:text-[#f08b5c]"
+                            : "bg-[#edf4fa] text-[#356389] dark:bg-[#1a2834] dark:text-[#7db3dd]"
                         }`}
                       >
                         {reg.registration_type === "trial" ? "Free Trial" : "Reguler"}
@@ -227,17 +227,17 @@ export function RegistrationAdminManager({
                         {badge.label}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-[#4a5550]">
+                    <p className="mt-1 text-xs text-[#4a5550] dark:text-[#c7d4cb]">
                       Kelas: <span className="font-medium">{reg.class_name}</span> • Wali:{" "}
                       {reg.parent_name} ({reg.parent_phone || "-"})
                     </p>
                     {reg.payment_proof_path && (
-                      <p className="mt-1 text-xs text-[#356389]">
+                      <p className="mt-1 text-xs text-[#356389] dark:text-[#7db3dd]">
                         Bukti bayar terunggah: {reg.payment_proof_path}
                       </p>
                     )}
                     {reg.rejected_reason && (
-                      <p className="mt-1 text-xs text-[#9e384b]">
+                      <p className="mt-1 text-xs text-[#9e384b] dark:text-[#f5a3b3]">
                         Alasan ditolak: {reg.rejected_reason}
                       </p>
                     )}
@@ -249,7 +249,7 @@ export function RegistrationAdminManager({
                         type="button"
                         disabled={busyId === reg.id}
                         onClick={() => handleApprove(reg.id)}
-                        className="rounded-xl bg-[#17211e] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50"
+                        className="rounded-xl bg-[#17211e] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337]"
                       >
                         Setujui
                       </button>
@@ -259,7 +259,7 @@ export function RegistrationAdminManager({
                         type="button"
                         disabled={busyId === reg.id}
                         onClick={() => handlePromote(reg.id)}
-                        className="rounded-xl bg-[#17211e] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50"
+                        className="rounded-xl bg-[#17211e] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337]"
                       >
                         Promosikan
                       </button>
@@ -269,7 +269,7 @@ export function RegistrationAdminManager({
                         type="button"
                         disabled={busyId === reg.id}
                         onClick={() => handleReject(reg.id)}
-                        className="rounded-xl border border-[#f0c7cf] bg-[#faedf0] px-3 py-1.5 text-xs font-medium text-[#9e384b] hover:bg-[#f6dce2] disabled:opacity-50"
+                        className="rounded-xl border border-[#f0c7cf] bg-[#faedf0] px-3 py-1.5 text-xs font-medium text-[#9e384b] hover:bg-[#f6dce2] disabled:opacity-50 dark:border-[#5a2b35] dark:bg-[#2d161b] dark:text-[#f5a3b3] dark:hover:bg-[#3d1e25]"
                       >
                         Tolak
                       </button>

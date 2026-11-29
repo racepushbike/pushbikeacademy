@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { CompleteProfileForm } from "@/components/complete-profile-form";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { signOut } from "@/app/actions/auth";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/server";
@@ -56,7 +57,10 @@ async function CompleteProfileContent({
   return (
     <main className="community-theme flex min-h-screen items-center justify-center bg-background px-5 py-10 text-foreground">
       <section className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">Pushbike Academy Indonesia</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">Pushbike Academy Indonesia</p>
+          <ThemeToggle />
+        </div>
         <h1 className="mt-4 text-2xl font-semibold tracking-tight">Lengkapi profil Anda</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           Isi nama dan nomor WhatsApp agar komunitas bisa menghubungi Anda.

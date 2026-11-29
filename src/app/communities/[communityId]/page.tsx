@@ -17,6 +17,8 @@ import {
   WalletCards,
   type LucideIcon,
 } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { signOut } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getTrialState, type CommunityStatus } from "@/lib/trial";
@@ -81,21 +83,21 @@ async function CommunityContent({
 
   if (isAdmin) {
     operationLinks.push(
-      { href: `${route}/students`, title: "Rider", description: "Tambah, ubah, dan nonaktifkan Rider.", icon: UsersRound, iconStyle: "bg-[#fff0e7] text-[#d96a45]" },
-      { href: `${route}/classes`, title: "Kelas", description: "Atur jadwal, coach, dan daftar Rider.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2]" },
-      { href: `${route}/registrations`, title: "Pendaftaran", description: "Verifikasi pendaftaran reguler dan Free Trial.", icon: ClipboardCheck, iconStyle: "bg-[#fff4e5] text-[#9a5b13]" },
-      { href: `${route}/coaches`, title: "Rekap Coach", description: "Lihat jumlah sesi mengajar dan coach pengganti.", icon: UsersRound, iconStyle: "bg-[#edf4fa] text-[#5a82a2]" },
-      { href: `${route}/curriculum`, title: "Kurikulum", description: "Susun level, skill, dan indikator komunitas.", icon: BookOpenCheck, iconStyle: "bg-[#edf5eb] text-[#57835a]" },
-      { href: `${route}/members`, title: "Anggota", description: "Lihat coach dan wali, cabut akses, atau kirim tautan baru.", icon: UsersRound, iconStyle: "bg-[#f2eef8] text-[#82659a]" },
+      { href: `${route}/students`, title: "Rider", description: "Tambah, ubah, dan nonaktifkan Rider.", icon: UsersRound, iconStyle: "bg-[#fff0e7] text-[#d96a45] dark:bg-[#311f18] dark:text-[#f08b5c]" },
+      { href: `${route}/classes`, title: "Kelas", description: "Atur jadwal, coach, dan daftar Rider.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
+      { href: `${route}/registrations`, title: "Pendaftaran", description: "Verifikasi pendaftaran reguler dan Free Trial.", icon: ClipboardCheck, iconStyle: "bg-[#fff4e5] text-[#9a5b13] dark:bg-[#332717] dark:text-[#f4b860]" },
+      { href: `${route}/coaches`, title: "Rekap Coach", description: "Lihat jumlah sesi mengajar dan coach pengganti.", icon: UsersRound, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
+      { href: `${route}/curriculum`, title: "Kurikulum", description: "Susun level, skill, dan indikator komunitas.", icon: BookOpenCheck, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
+      { href: `${route}/members`, title: "Anggota", description: "Lihat coach dan wali, cabut akses, atau kirim tautan baru.", icon: UsersRound, iconStyle: "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" },
     );
   }
 
   if (isStaff) {
     operationLinks.push(
-      { href: `${route}/attendance`, title: "Absensi", description: "Catat kehadiran per kelas dan pertemuan.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2]" },
-      { href: `${route}/assessments`, title: "Penilaian", description: "Catat dan koreksi hasil kemampuan Rider.", icon: ClipboardCheck, iconStyle: "bg-[#f2eef8] text-[#82659a]" },
-      { href: `${route}/coaching`, title: "Catatan dan latihan", description: "Bagikan catatan serta saran latihan Rider.", icon: NotebookPen, iconStyle: "bg-[#faedf0] text-[#bf6376]" },
-      { href: `${route}/races`, title: "Riwayat Lomba", description: "Catat event, kategori, dan podium Rider.", icon: ClipboardCheck, iconStyle: "bg-[#fff4e5] text-[#9a5b13]" },
+      { href: `${route}/attendance`, title: "Absensi", description: "Catat kehadiran per kelas dan pertemuan.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
+      { href: `${route}/assessments`, title: "Penilaian", description: "Catat dan koreksi hasil kemampuan Rider.", icon: ClipboardCheck, iconStyle: "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" },
+      { href: `${route}/coaching`, title: "Catatan dan latihan", description: "Bagikan catatan serta saran latihan Rider.", icon: NotebookPen, iconStyle: "bg-[#faedf0] text-[#bf6376] dark:bg-[#331d22] dark:text-[#e88a9d]" },
+      { href: `${route}/races`, title: "Riwayat Lomba", description: "Catat event, kategori, dan podium Rider.", icon: ClipboardCheck, iconStyle: "bg-[#fff4e5] text-[#9a5b13] dark:bg-[#332717] dark:text-[#f4b860]" },
     );
   }
 
@@ -104,29 +106,29 @@ async function CommunityContent({
     title: "Pengumuman",
     description: "Informasi resmi komunitas untuk semua anggota atau per kelas.",
     icon: NotebookPen,
-    iconStyle: "bg-[#edf5eb] text-[#57835a]",
+    iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]",
   });
 
   if (canViewBilling) {
     if (isParent) {
-      operationLinks.push({ href: `${route}/schedule`, title: "Jadwal dan kehadiran", description: "Lihat jadwal kelas dan catatan hadir Rider.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2]" });
+      operationLinks.push({ href: `${route}/schedule`, title: "Jadwal dan kehadiran", description: "Lihat jadwal kelas dan catatan hadir Rider.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" });
     }
     operationLinks.push({
       href: `${route}/billing`,
       title: "Iuran",
       description: isAdmin ? "Buat tagihan dan catat pembayaran." : "Lihat tagihan Rider Anda.",
       icon: WalletCards,
-      iconStyle: "bg-[#fbf4df] text-[#a78333]",
+      iconStyle: "bg-[#fbf4df] text-[#a78333] dark:bg-[#332a17] dark:text-[#ebc367]",
     });
     if (isParent) {
-      operationLinks.push({ href: `${route}/progress`, title: "Progres Rider", description: "Lihat perkembangan dan riwayat penilaian anak.", icon: Heart, iconStyle: "bg-[#edf5eb] text-[#57835a]" });
+      operationLinks.push({ href: `${route}/progress`, title: "Progres Rider", description: "Lihat perkembangan dan riwayat penilaian anak.", icon: Heart, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" });
     }
   }
 
   if (isAdmin) {
     operationLinks.push(
-      { href: `${route}/settings`, title: "Pengaturan komunitas", description: "Ubah nama, logo, kontak, dan lokasi latihan.", icon: UsersRound, iconStyle: "bg-[#edf4fa] text-[#5a82a2]" },
-      { href: `${route}/subscription`, title: "Paket", description: "Lihat batas paket dan minta perubahan langganan.", icon: WalletCards, iconStyle: "bg-[#fbf4df] text-[#a78333]" },
+      { href: `${route}/settings`, title: "Pengaturan komunitas", description: "Ubah nama, logo, kontak, dan lokasi latihan.", icon: UsersRound, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
+      { href: `${route}/subscription`, title: "Paket", description: "Lihat batas paket dan minta perubahan langganan.", icon: WalletCards, iconStyle: "bg-[#fbf4df] text-[#a78333] dark:bg-[#332a17] dark:text-[#ebc367]" },
     );
   }
 
@@ -139,25 +141,25 @@ async function CommunityContent({
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-5 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-7xl">
-        <header className="flex flex-col gap-3 border-b border-[#e9ede6] pb-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pb-6">
-          <Link className="inline-flex min-h-11 items-center gap-3 text-sm font-extrabold tracking-tight" href="/">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#e76245] text-white"><Bike size={20} /></span>
-            <span className="flex flex-col leading-none"><span>PUSHBIKE<span className="text-[#e76245]">ACADEMY</span></span><span className="mt-1 text-[8px] font-bold tracking-[.24em] text-[#64716b]">INDONESIA</span></span>
+        <header className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pb-6">
+          <Link className="inline-flex min-h-11 items-center gap-2.5 text-sm font-extrabold tracking-tight" href="/">
+            <BrandLogo size="sm" />
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            <Link className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-[#64716b] transition hover:bg-white hover:text-[#17211e]" href="/dashboard">
+            <Link className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground transition hover:bg-card hover:text-foreground" href="/dashboard">
               Daftar komunitas
             </Link>
             <form action={signOut}>
-              <button className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-[#64716b] transition hover:bg-white hover:text-[#17211e]" type="submit">
+              <button className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground transition hover:bg-card hover:text-foreground" type="submit">
                 Keluar
               </button>
             </form>
+            <ThemeToggle />
           </div>
         </header>
 
         <section className="pb-12 pt-6 sm:pb-16 sm:pt-10">
-          <div className="relative isolate overflow-hidden rounded-[2rem] bg-[#203c30] p-6 text-white shadow-[0_28px_70px_-34px_rgba(35,57,45,.5)] sm:p-10 lg:grid lg:grid-cols-[1fr_280px] lg:items-center lg:gap-10 lg:p-12">
+          <div className="relative isolate overflow-hidden rounded-[2rem] bg-[#203c30] p-6 text-white shadow-[0_28px_70px_-34px_rgba(35,57,45,.5)] dark:border dark:border-[#2f5242] dark:shadow-none sm:p-10 lg:grid lg:grid-cols-[1fr_280px] lg:items-center lg:gap-10 lg:p-12">
             <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 -z-10 size-72 rounded-full bg-[#e76245]/25 blur-3xl" />
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 left-1/3 -z-10 size-80 rounded-full bg-[#b6d6a6]/15 blur-3xl" />
             <div className="relative">
@@ -194,7 +196,7 @@ async function CommunityContent({
           </div>
 
           {trialState.isReadOnly && (
-            <p className="mt-5 rounded-2xl border border-[#edc977] bg-[#fff8e7] p-4 text-sm leading-6 text-[#755b1f] sm:p-5">
+            <p className="mt-5 rounded-2xl border border-[#edc977] bg-[#fff8e7] p-4 text-sm leading-6 text-[#755b1f] dark:border-[#634c1c] dark:bg-[#2a2211] dark:text-[#f5d58b] sm:p-5">
               Komunitas ini dalam mode baca saja. Data tetap tersimpan, tetapi perubahan tidak dapat dilakukan.
             </p>
           )}
@@ -205,18 +207,18 @@ async function CommunityContent({
                 <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#df6949]">Pusat kegiatan</p>
                 <h2 className="mt-2 text-2xl font-black tracking-[-.04em] sm:text-3xl" id="operations-heading">Apa yang ingin dilakukan?</h2>
               </div>
-              <p className="max-w-lg text-sm leading-6 text-[#748078]">Pilih bagian yang ingin Anda kelola. Akses fitur mengikuti peran Anda di komunitas.</p>
+              <p className="max-w-lg text-sm leading-6 text-muted-foreground">Pilih bagian yang ingin Anda kelola. Akses fitur mengikuti peran Anda di komunitas.</p>
             </div>
             <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
               {operationLinks.map(({ href, title, description, icon: Icon, iconStyle }, index) => (
-                <Link className="group relative flex min-h-40 flex-col rounded-[1.5rem] border border-[#e9ede6] bg-white p-5 transition hover:-translate-y-1 hover:border-[#e76245]/35 hover:shadow-[0_20px_45px_-30px_rgba(35,57,45,.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e76245] sm:p-6" href={href} key={title}>
+                <Link className="group relative flex min-h-40 flex-col rounded-[1.5rem] border border-border bg-card p-5 transition hover:-translate-y-1 hover:border-[#e76245]/35 hover:shadow-[0_20px_45px_-30px_rgba(35,57,45,.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e76245] dark:hover:border-[#e76245]/50 dark:hover:shadow-none sm:p-6" href={href} key={title}>
                   <div className="flex items-start justify-between gap-3">
                     <span className={`flex size-11 items-center justify-center rounded-2xl ${iconStyle}`}><Icon size={21} /></span>
-                    <span className="text-xs font-extrabold tracking-[.14em] text-[#aab2aa]">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="text-xs font-extrabold tracking-[.14em] text-muted-foreground/70">{String(index + 1).padStart(2, "0")}</span>
                   </div>
-                  <h3 className="mt-5 text-lg font-extrabold tracking-tight group-hover:text-[#d65337]">{title}</h3>
-                  <p className="mt-1.5 text-sm leading-6 text-[#748078]">{description}</p>
-                  <span aria-hidden="true" className="absolute bottom-5 right-5 text-[#d8ded7] transition group-hover:translate-x-1 group-hover:text-[#e76245] sm:bottom-6 sm:right-6"><ArrowRight size={18} /></span>
+                  <h3 className="mt-5 text-lg font-extrabold tracking-tight group-hover:text-[#d65337] dark:group-hover:text-[#f08b5c]">{title}</h3>
+                  <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{description}</p>
+                  <span aria-hidden="true" className="absolute bottom-5 right-5 text-border transition group-hover:translate-x-1 group-hover:text-[#e76245] sm:bottom-6 sm:right-6"><ArrowRight size={18} /></span>
                 </Link>
               ))}
             </div>

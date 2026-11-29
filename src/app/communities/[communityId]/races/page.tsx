@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
   RaceResultsManager,
   type RaceResultItem,
@@ -21,7 +22,7 @@ export default function CommunityRacesPage({
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] sm:px-8 sm:py-8">
+        <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] dark:bg-[#0f1512] dark:text-[#9aa89e] sm:px-8 sm:py-8">
           <p className="mx-auto max-w-5xl py-16 text-sm">Memuat riwayat lomba…</p>
         </main>
       }
@@ -85,21 +86,24 @@ async function CommunityRacesContent({
   });
 
   return (
-    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] sm:px-8 sm:py-8">
+    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] dark:bg-[#0f1512] dark:text-[#edf2ee] sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl space-y-6">
-        <div>
-          <Link
-            href={`/communities/${communityId}`}
-            className="text-xs font-medium text-[#748078] hover:text-[#17211e]"
-          >
-            ← Kembali ke {community.name}
-          </Link>
-          <h1 className="mt-1 text-2xl font-bold text-[#17211e]">
-            Riwayat Lomba & Prestasi
-          </h1>
-          <p className="text-sm text-[#748078]">
-            Catat hasil lomba Rider secara manual (siap disambungkan ke racepushbike.com).
-          </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <Link
+              href={`/communities/${communityId}`}
+              className="text-xs font-medium text-[#748078] hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:text-[#edf2ee]"
+            >
+              ← Kembali ke {community.name}
+            </Link>
+            <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">
+              Riwayat Lomba & Prestasi
+            </h1>
+            <p className="text-sm text-[#748078] dark:text-[#9aa89e]">
+              Catat hasil lomba Rider secara manual (siap disambungkan ke racepushbike.com).
+            </p>
+          </div>
+          <ThemeToggle />
         </div>
 
         <RaceResultsManager

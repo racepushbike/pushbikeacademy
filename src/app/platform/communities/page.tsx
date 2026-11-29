@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { requirePlatformAdmin } from "@/lib/platform-admin";
 import { CommunityControl } from "./community-control";
 import { PlanRequestControl } from "./plan-request-control";
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function PlatformCommunitiesPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat komunitas…</p></main>}>
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat komunitas…</p></main>}>
       <PlatformCommunitiesContent />
     </Suspense>
   );
@@ -46,7 +47,7 @@ async function PlatformCommunitiesContent() {
   const planNames = new Map((plans ?? []).map((plan) => [plan.code, plan.name]));
 
   return (
-    <main className="min-h-screen px-4 py-6 sm:px-8 sm:py-8">
+    <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
           <div>
@@ -54,7 +55,10 @@ async function PlatformCommunitiesContent() {
             <p className="mt-5 text-sm font-semibold text-primary">Pengaturan platform</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Kelola komunitas</h1>
           </div>
-          <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/dashboard">Kembali ke dashboard</Link>
+          <div className="flex items-center gap-2">
+            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/dashboard">Kembali ke dashboard</Link>
+            <ThemeToggle />
+          </div>
         </header>
 
         <div className="mt-5 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { ClassManager, type ClassRecord, type CoachOption, type EnrollmentRecord, type StudentOption } from "@/components/class-manager";
 import { CommunityMemberLinkForm } from "@/components/community-member-link-form";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
@@ -77,9 +78,12 @@ async function ClassesContent({
     <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-border pb-6">
-          <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
-            {community.name}
-          </Link>
+          <div className="flex items-center justify-between gap-3">
+            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
+              {community.name}
+            </Link>
+            <ThemeToggle />
+          </div>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-sm font-semibold text-primary">Operasional komunitas</p>

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
   ClassRegistrationForm,
   type ChildOption,
@@ -22,7 +23,7 @@ export default function CommunityRegisterPage({
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] sm:px-8 sm:py-8">
+        <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] dark:bg-[#0f1512] dark:text-[#9aa89e] sm:px-8 sm:py-8">
           <p className="mx-auto max-w-3xl py-16 text-sm">Memuat halaman pendaftaran…</p>
         </main>
       }
@@ -87,25 +88,28 @@ async function CommunityRegisterContent({
   const hasWhatsapp = Boolean(profile?.phone && profile.phone.trim().length > 0);
 
   return (
-    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] sm:px-8 sm:py-8">
+    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] dark:bg-[#0f1512] dark:text-[#edf2ee] sm:px-8 sm:py-8">
       <div className="mx-auto max-w-3xl space-y-6">
-        <div>
-          <Link
-            href="/children"
-            className="text-xs font-medium text-[#748078] hover:text-[#17211e]"
-          >
-            ← Kembali ke Profil Anak & Pendaftaran
-          </Link>
-          <h1 className="mt-1 text-2xl font-bold text-[#17211e]">
-            Daftar Kelas / Free Trial — {community.name}
-          </h1>
-          <p className="text-sm text-[#748078]">
-            Pilih anak dan kelas yang tersedia, lalu kirim pendaftaran untuk diverifikasi admin.
-          </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <Link
+              href="/children"
+              className="text-xs font-medium text-[#748078] hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:text-[#edf2ee]"
+            >
+              ← Kembali ke Profil Anak & Pendaftaran
+            </Link>
+            <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">
+              Daftar Kelas / Free Trial — {community.name}
+            </h1>
+            <p className="text-sm text-[#748078] dark:text-[#9aa89e]">
+              Pilih anak dan kelas yang tersedia, lalu kirim pendaftaran untuk diverifikasi admin.
+            </p>
+          </div>
+          <ThemeToggle />
         </div>
 
         {!community.public_registration_enabled ? (
-          <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078]">
+          <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078] dark:border-[#2e3d35] dark:bg-[#161f1b] dark:text-[#9aa89e]">
             Pendaftaran mandiri untuk komunitas ini sedang ditutup oleh admin.
           </p>
         ) : (

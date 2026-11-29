@@ -77,18 +77,18 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
   return (
     <>
       <GoogleAuthButton nextPath={safeNextPath} />
-      <div className="my-6 flex items-center gap-4 text-xs text-muted-foreground">
-        <span className="h-px flex-1 bg-border" />
+      <div className="my-6 flex items-center gap-4 text-xs text-[#748078] dark:text-[#9aa89e]">
+        <span className="h-px flex-1 bg-[#e9ede6] dark:bg-[#28352e]" />
         <span>atau gunakan email</span>
-        <span className="h-px flex-1 bg-border" />
+        <span className="h-px flex-1 bg-[#e9ede6] dark:bg-[#28352e]" />
       </div>
       <form className="space-y-4 sm:space-y-5" onSubmit={handleSubmit}>
       {isRegister && (
-        <label className="block space-y-2 text-sm font-semibold text-[#34413b]">
+        <label className="block space-y-2 text-sm font-semibold text-[#34413b] dark:text-[#d3dfd6]">
           Nama lengkap
           <input
             autoComplete="name"
-            className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition placeholder:text-[#9aa39b] focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25"
+            className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition placeholder:text-[#9aa39b] focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25 dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee] dark:placeholder:text-[#66776c]"
             maxLength={120}
             name="fullName"
             placeholder="Nama Anda"
@@ -97,11 +97,11 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
         </label>
       )}
 
-      <label className="block space-y-2 text-sm font-semibold text-[#34413b]">
+      <label className="block space-y-2 text-sm font-semibold text-[#34413b] dark:text-[#d3dfd6]">
         Email
         <input
           autoComplete="email"
-          className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition placeholder:text-[#9aa39b] focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25"
+          className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition placeholder:text-[#9aa39b] focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25 dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee] dark:placeholder:text-[#66776c]"
           name="email"
           placeholder="nama@email.com"
           required
@@ -109,11 +109,11 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
         />
       </label>
 
-      <label className="block space-y-2 text-sm font-semibold text-[#34413b]">
+      <label className="block space-y-2 text-sm font-semibold text-[#34413b] dark:text-[#d3dfd6]">
         Kata sandi
         <input
           autoComplete={isRegister ? "new-password" : "current-password"}
-          className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition placeholder:text-[#9aa39b] focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25"
+          className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition placeholder:text-[#9aa39b] focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25 dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee] dark:placeholder:text-[#66776c]"
           minLength={8}
           name="password"
           placeholder="Minimal 8 karakter"
@@ -123,12 +123,12 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
       </label>
 
       {errorMessage && (
-        <p aria-live="polite" className="rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330]">
+        <p aria-live="polite" className="rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330] dark:border-[#5a2b20] dark:bg-[#2d1814] dark:text-[#f8a998]">
           {errorMessage}
         </p>
       )}
       {successMessage && (
-        <p aria-live="polite" className="rounded-xl border border-[#d5e5d1] bg-[#eff5ee] px-4 py-3 text-sm text-[#426c47]">
+        <p aria-live="polite" className="rounded-xl border border-[#d5e5d1] bg-[#eff5ee] px-4 py-3 text-sm text-[#426c47] dark:border-[#2c4430] dark:bg-[#1a291e] dark:text-[#9bd598]">
           {successMessage}
         </p>
       )}
@@ -141,25 +141,25 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
         {isSubmitting ? "Memproses…" : isRegister ? "Buat akun" : "Masuk"}
       </button>
 
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-sm text-[#748078] dark:text-[#9aa89e]">
         {isRegister ? "Sudah punya akun? " : "Belum punya akun? "}
-        <Link className="font-bold text-[#d65337] underline-offset-4 hover:underline" href={isRegister ? "/login" : "/register"}>
+        <Link className="font-bold text-[#d65337] underline-offset-4 hover:underline dark:text-[#f08b5c]" href={isRegister ? "/login" : "/register"}>
           {isRegister ? "Masuk" : "Daftar"}
         </Link>
       </p>
 
-      <p className="border-t border-[#edf0eb] pt-4 text-center text-xs leading-5 text-[#748078]">
+      <p className="border-t border-[#edf0eb] pt-4 text-center text-xs leading-5 text-[#748078] dark:border-[#28352e] dark:text-[#9aa89e]">
         Dengan melanjutkan, Anda menyetujui{" "}
-        <Link className="font-semibold text-[#46534d] underline underline-offset-4 hover:text-[#e76245]" href="/terms">
+        <Link className="font-semibold text-[#46534d] underline underline-offset-4 hover:text-[#e76245] dark:text-[#d3dfd6]" href="/terms">
           Syarat Layanan
         </Link>{" "}
         dan{" "}
-        <Link className="font-semibold text-[#46534d] underline underline-offset-4 hover:text-[#e76245]" href="/privacy">
+        <Link className="font-semibold text-[#46534d] underline underline-offset-4 hover:text-[#e76245] dark:text-[#d3dfd6]" href="/privacy">
           Kebijakan Privasi
         </Link>{" "}
         (Part of{" "}
         <a
-          className="font-semibold text-[#46534d] underline underline-offset-4 hover:text-[#e76245]"
+          className="font-semibold text-[#46534d] underline underline-offset-4 hover:text-[#e76245] dark:text-[#d3dfd6]"
           href="https://racepushbike.com"
           rel="noopener noreferrer"
           target="_blank"

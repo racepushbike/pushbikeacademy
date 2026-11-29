@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { CommunitySettingsForm } from "./community-settings-form";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
 
@@ -26,13 +27,16 @@ async function CommunitySettingsContent({ params }: { params: Promise<{ communit
     <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-3xl">
         <header className="border-b border-border pb-6">
-          <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>{community.name}</Link>
+          <div className="flex items-center justify-between gap-3">
+            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>{community.name}</Link>
+            <ThemeToggle />
+          </div>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
             <div><p className="text-sm font-semibold text-primary">Admin komunitas</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Pengaturan</h1></div>
             <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>Kembali ke komunitas</Link>
           </div>
         </header>
-        {!canWrite && <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950">Komunitas dalam mode baca saja. Pengaturan hanya dapat dilihat.</p>}
+        {!canWrite && <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">Komunitas dalam mode baca saja. Pengaturan hanya dapat dilihat.</p>}
         <CommunitySettingsForm
           canWrite={canWrite}
           communityId={communityId}

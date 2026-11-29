@@ -101,7 +101,7 @@ export function ClassRegistrationForm({
 
   if (!hasWhatsapp) {
     return (
-      <div className="rounded-2xl border border-[#f0c7cf] bg-[#faedf0] p-5 text-sm text-[#9e384b]">
+      <div className="rounded-2xl border border-[#f0c7cf] bg-[#faedf0] p-5 text-sm text-[#9e384b] dark:border-[#5a2b35] dark:bg-[#2d161b] dark:text-[#f5a3b3]">
         Nomor WhatsApp di profil Anda belum diisi. Silakan lengkapi di{" "}
         <Link href="/complete-profile" className="font-semibold underline">
           halaman profil
@@ -113,9 +113,9 @@ export function ClassRegistrationForm({
 
   if (childrenList.length === 0) {
     return (
-      <div className="rounded-2xl border border-[#dcd8cf] bg-white p-6 text-sm text-[#4a5550]">
+      <div className="rounded-2xl border border-[#dcd8cf] bg-white p-6 text-sm text-[#4a5550] dark:border-[#28352e] dark:bg-[#161f1b] dark:text-[#c7d4cb]">
         Anda belum memiliki profil anak. Silakan tambahkan dulu di{" "}
-        <Link href="/children" className="font-semibold text-[#17211e] underline">
+        <Link href="/children" className="font-semibold text-[#17211e] underline dark:text-[#edf2ee]">
           halaman Profil Anak
         </Link>
         .
@@ -125,7 +125,7 @@ export function ClassRegistrationForm({
 
   if (classes.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078]">
+      <div className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078] dark:border-[#2e3d35] dark:bg-[#161f1b] dark:text-[#9aa89e]">
         Saat ini belum ada kelas yang membuka pendaftaran mandiri.
       </div>
     );
@@ -134,22 +134,22 @@ export function ClassRegistrationForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-5 rounded-2xl border border-[#e5e2db] bg-white p-5 sm:p-6"
+      className="space-y-5 rounded-2xl border border-[#e5e2db] bg-white p-5 dark:border-[#28352e] dark:bg-[#161f1b] sm:p-6"
     >
       {error && (
-        <p className="rounded-xl border border-[#f0c7cf] bg-[#faedf0] px-4 py-3 text-sm text-[#9e384b]">
+        <p className="rounded-xl border border-[#f0c7cf] bg-[#faedf0] px-4 py-3 text-sm text-[#9e384b] dark:border-[#5a2b35] dark:bg-[#2d161b] dark:text-[#f5a3b3]">
           {error}
         </p>
       )}
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-[#4a5550]">
+        <label className="mb-1 block text-xs font-medium text-[#4a5550] dark:text-[#c7d4cb]">
           Pilih Anak *
         </label>
         <select
           value={selectedChildId}
           onChange={(e) => setSelectedChildId(e.target.value)}
-          className="w-full rounded-xl border border-[#dcd8cf] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#17211e]"
+          className="w-full rounded-xl border border-[#dcd8cf] bg-white px-3 py-2.5 text-sm text-[#17211e] outline-none focus:border-[#17211e] dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee] dark:focus:border-[#e76245]"
         >
           {childrenList.map((child) => (
             <option key={child.id} value={child.id}>
@@ -160,13 +160,13 @@ export function ClassRegistrationForm({
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-[#4a5550]">
+        <label className="mb-1 block text-xs font-medium text-[#4a5550] dark:text-[#c7d4cb]">
           Pilih Kelas *
         </label>
         <select
           value={selectedClassId}
           onChange={(e) => setSelectedClassId(e.target.value)}
-          className="w-full rounded-xl border border-[#dcd8cf] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#17211e]"
+          className="w-full rounded-xl border border-[#dcd8cf] bg-white px-3 py-2.5 text-sm text-[#17211e] outline-none focus:border-[#17211e] dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee] dark:focus:border-[#e76245]"
         >
           {classes.map((cls) => (
             <option key={cls.id} value={cls.id}>
@@ -176,7 +176,7 @@ export function ClassRegistrationForm({
           ))}
         </select>
         {selectedClass && (
-          <div className="mt-2 rounded-xl bg-[#fbfaf7] p-3 text-xs text-[#4a5550]">
+          <div className="mt-2 rounded-xl bg-[#fbfaf7] p-3 text-xs text-[#4a5550] dark:bg-[#0f1512] dark:text-[#c7d4cb]">
             <p>Lokasi: {selectedClass.location || "Belum ditentukan"}</p>
             <p>
               Rentang usia:{" "}
@@ -195,7 +195,7 @@ export function ClassRegistrationForm({
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-[#4a5550]">
+        <label className="mb-1 block text-xs font-medium text-[#4a5550] dark:text-[#c7d4cb]">
           Jenis Pendaftaran
         </label>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -204,12 +204,12 @@ export function ClassRegistrationForm({
             onClick={() => setIsTrial(false)}
             className={`rounded-xl border px-4 py-3 text-left text-sm ${
               !isTrial
-                ? "border-[#17211e] bg-[#17211e] text-white"
-                : "border-[#dcd8cf] bg-white text-[#17211e]"
+                ? "border-[#17211e] bg-[#17211e] text-white dark:border-[#e76245] dark:bg-[#e76245]"
+                : "border-[#dcd8cf] bg-white text-[#17211e] dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee]"
             }`}
           >
             <div className="font-semibold">Pendaftaran Reguler</div>
-            <div className={`text-xs ${!isTrial ? "text-[#d5dbd8]" : "text-[#748078]"}`}>
+            <div className={`text-xs ${!isTrial ? "text-[#d5dbd8] dark:text-white/80" : "text-[#748078] dark:text-[#9aa89e]"}`}>
               Gabung sebagai Rider aktif kelas
             </div>
           </button>
@@ -218,31 +218,31 @@ export function ClassRegistrationForm({
             onClick={() => setIsTrial(true)}
             className={`rounded-xl border px-4 py-3 text-left text-sm ${
               isTrial
-                ? "border-[#17211e] bg-[#17211e] text-white"
-                : "border-[#dcd8cf] bg-white text-[#17211e]"
+                ? "border-[#17211e] bg-[#17211e] text-white dark:border-[#e76245] dark:bg-[#e76245]"
+                : "border-[#dcd8cf] bg-white text-[#17211e] dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee]"
             }`}
           >
             <div className="font-semibold">Free Trial / Coba Latihan</div>
-            <div className={`text-xs ${isTrial ? "text-[#d5dbd8]" : "text-[#748078]"}`}>
+            <div className={`text-xs ${isTrial ? "text-[#d5dbd8] dark:text-white/80" : "text-[#748078] dark:text-[#9aa89e]"}`}>
               Daftar sesi percobaan sebelum resmi bergabung
             </div>
           </button>
         </div>
       </div>
 
-      <div className="space-y-2 rounded-xl border border-[#e5e2db] bg-[#fbfaf7] p-4">
-        <p className="text-xs font-semibold text-[#17211e]">Persetujuan Orang Tua / Wali</p>
-        <ul className="list-disc space-y-1 pl-4 text-xs text-[#4a5550]">
+      <div className="space-y-2 rounded-xl border border-[#e5e2db] bg-[#fbfaf7] p-4 dark:border-[#28352e] dark:bg-[#0f1512]">
+        <p className="text-xs font-semibold text-[#17211e] dark:text-[#edf2ee]">Persetujuan Orang Tua / Wali</p>
+        <ul className="list-disc space-y-1 pl-4 text-xs text-[#4a5550] dark:text-[#c7d4cb]">
           {CONSENT_ITEMS.map((item) => (
             <li key={item.consent_type}>{item.terms_text}</li>
           ))}
         </ul>
-        <label className="mt-2 flex items-center gap-2 pt-1 text-xs font-medium text-[#17211e]">
+        <label className="mt-2 flex items-center gap-2 pt-1 text-xs font-medium text-[#17211e] dark:text-[#edf2ee]">
           <input
             type="checkbox"
             checked={accepted}
             onChange={(e) => setAccepted(e.target.checked)}
-            className="h-4 w-4 rounded border-[#dcd8cf]"
+            className="h-4 w-4 rounded border-[#dcd8cf] accent-[#e76245]"
           />
           Saya telah membaca dan menyetujui seluruh pernyataan di atas.
         </label>
@@ -251,7 +251,7 @@ export function ClassRegistrationForm({
       <button
         type="submit"
         disabled={submitting}
-        className="w-full rounded-xl bg-[#17211e] px-5 py-3 text-sm font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50"
+        className="w-full rounded-xl bg-[#17211e] px-5 py-3 text-sm font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337]"
       >
         {submitting ? "Mengirim pendaftaran..." : "Kirim Pendaftaran"}
       </button>

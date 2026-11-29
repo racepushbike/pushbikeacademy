@@ -37,7 +37,7 @@ export function CommunityControl({ community, plans }: { community: PlatformComm
           <h2 className="break-words text-xl font-semibold tracking-tight">{community.name}</h2>
           <p className="mt-1 break-all text-sm text-muted-foreground">/komunitas/{community.slug}</p>
           <div className="mt-3 flex flex-wrap gap-2 text-xs">
-            <span className={`rounded-full px-3 py-1 font-medium ${community.archived_at ? "bg-amber-100 text-amber-950" : "bg-muted"}`}>{community.archived_at ? "Diarsipkan" : statusLabel}</span>
+            <span className={`rounded-full px-3 py-1 font-medium ${community.archived_at ? "bg-amber-100 text-amber-950 dark:bg-amber-950/50 dark:text-amber-200" : "bg-muted"}`}>{community.archived_at ? "Diarsipkan" : statusLabel}</span>
             <span className="rounded-full bg-muted px-3 py-1 font-medium">Paket: {community.plan}</span>
             <span className="rounded-full bg-muted px-3 py-1 font-medium">Berakhir: {new Date(community.trial_ends_at).toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" })}</span>
             <span className="rounded-full bg-muted px-3 py-1 font-medium">{community.count} anggota</span>
@@ -50,7 +50,7 @@ export function CommunityControl({ community, plans }: { community: PlatformComm
       {community.archived_at ? <form action={restoreAction} className="mt-5 border-t border-border pt-5">
         <input name="communityId" type="hidden" value={community.id} />
         <button className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60" disabled={isRestoring} type="submit">{isRestoring ? "Memulihkan…" : "Pulihkan komunitas"}</button>
-        {restoreState.message && <p aria-live="polite" className={`mt-3 rounded-xl px-4 py-3 text-sm ${restoreState.ok ? "bg-emerald-50 text-emerald-900" : "bg-destructive/10 text-destructive"}`}>{restoreState.message}</p>}
+        {restoreState.message && <p aria-live="polite" className={`mt-3 rounded-xl px-4 py-3 text-sm ${restoreState.ok ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" : "bg-destructive/10 text-destructive"}`}>{restoreState.message}</p>}
       </form> : <>
       <form action={formAction} className="mt-5 grid gap-4 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-4">
         <input name="communityId" type="hidden" value={community.id} />
@@ -98,7 +98,7 @@ export function CommunityControl({ community, plans }: { community: PlatformComm
       }}>
         <input name="communityId" type="hidden" value={community.id} />
         <button className="min-h-10 rounded-xl border border-destructive/40 px-4 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-60" disabled={isArchiving} type="submit">{isArchiving ? "Mengarsipkan…" : "Arsipkan komunitas"}</button>
-        {archiveState.message && <p aria-live="polite" className={`mt-3 rounded-xl px-4 py-3 text-sm ${archiveState.ok ? "bg-emerald-50 text-emerald-900" : "bg-destructive/10 text-destructive"}`}>{archiveState.message}</p>}
+        {archiveState.message && <p aria-live="polite" className={`mt-3 rounded-xl px-4 py-3 text-sm ${archiveState.ok ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" : "bg-destructive/10 text-destructive"}`}>{archiveState.message}</p>}
       </form>
       </>}
 

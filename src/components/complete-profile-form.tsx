@@ -52,11 +52,11 @@ export function CompleteProfileForm({ initialName, initialPhone, nextPath, userI
 
   return (
     <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
-      <label className="block space-y-2 text-sm font-semibold text-[#34413b]">
+      <label className="block space-y-2 text-sm font-semibold text-[#34413b] dark:text-[#d3dfd6]">
         Nama lengkap
         <input
           autoComplete="name"
-          className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25"
+          className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25 dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee]"
           maxLength={120}
           minLength={2}
           name="fullName"
@@ -64,11 +64,11 @@ export function CompleteProfileForm({ initialName, initialPhone, nextPath, userI
           defaultValue={initialName}
         />
       </label>
-      <label className="block space-y-2 text-sm font-semibold text-[#34413b]">
+      <label className="block space-y-2 text-sm font-semibold text-[#34413b] dark:text-[#d3dfd6]">
         Nomor WhatsApp
         <input
           autoComplete="tel"
-          className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25"
+          className="h-12 w-full rounded-xl border border-[#d9ded8] bg-[#fbfaf7] px-4 text-base font-normal text-[#17211e] outline-none transition focus-visible:border-[#e76245] focus-visible:ring-2 focus-visible:ring-[#e76245]/25 dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee]"
           inputMode="tel"
           name="phone"
           placeholder="0812 3456 7890"
@@ -78,7 +78,7 @@ export function CompleteProfileForm({ initialName, initialPhone, nextPath, userI
         <span className="block text-xs font-normal text-muted-foreground">Nomor disimpan dengan awalan 62, tanpa tanda +.</span>
       </label>
       {errorMessage && (
-        <p aria-live="polite" className="rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330]">
+        <p aria-live="polite" className="rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330] dark:border-[#5a2b20] dark:bg-[#2d1814] dark:text-[#f8a998]">
           {errorMessage}
         </p>
       )}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { requireCommunityParent } from "@/lib/communities/parent";
 
 export const metadata: Metadata = {
@@ -99,9 +100,12 @@ async function ParentScheduleContent({ params, searchParams }: PageProps) {
     <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-border pb-5 sm:pb-6">
-          <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
-            {community.name}
-          </Link>
+          <div className="flex items-center justify-between gap-3">
+            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
+              {community.name}
+            </Link>
+            <ThemeToggle />
+          </div>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-sm font-semibold text-primary">Untuk orang tua</p>

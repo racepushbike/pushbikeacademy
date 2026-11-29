@@ -46,7 +46,7 @@ function LoginError({
   if (error !== "auth_callback" && error !== "oauth_error") return null;
 
   return (
-    <p className="mt-5 rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330]">
+    <p className="mt-5 rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330] dark:border-[#5a2b20] dark:bg-[#2d1814] dark:text-[#f8a998]">
       {error === "oauth_error"
         ? "Masuk dengan Google belum selesai. Coba lagi atau masuk dengan email."
         : "Tautan verifikasi atau undangan sudah dipakai atau kedaluwarsa. Coba masuk jika akun Anda sudah aktif, atau minta admin mengirim undangan baru."}

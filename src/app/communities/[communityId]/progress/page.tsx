@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { ProgressView, type ProgressLevel, type ProgressNote, type ProgressRecommendation, type ProgressResult, type ProgressStudent } from "@/components/progress-view";
 import { requireCommunityParent } from "@/lib/communities/parent";
 
@@ -206,9 +207,12 @@ async function ProgressContent({ params, searchParams }: PageProps) {
     <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-border pb-6">
-          <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
-            {community.name}
-          </Link>
+          <div className="flex items-center justify-between gap-3">
+            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
+              {community.name}
+            </Link>
+            <ThemeToggle />
+          </div>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-sm font-semibold text-primary">Untuk orang tua</p>

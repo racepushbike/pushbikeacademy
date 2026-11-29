@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { CurriculumManager } from "@/components/curriculum-manager";
 import { loadCurriculumTree } from "@/lib/curriculum";
 import { requirePlatformAdmin } from "@/lib/platform-admin";
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function PlatformTemplatesPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 py-8 sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat template…</p></main>}>
+    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat template…</p></main>}>
       <PlatformTemplatesContent />
     </Suspense>
   );
@@ -22,7 +23,7 @@ async function PlatformTemplatesContent() {
   const { levels, error } = await loadCurriculumTree(supabase, null);
 
   return (
-    <main className="min-h-screen px-5 py-8 sm:px-8">
+    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
           <div>
@@ -30,13 +31,14 @@ async function PlatformTemplatesContent() {
             <p className="mt-5 text-sm font-semibold text-primary">Pengaturan platform</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Template kurikulum</h1>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/platform/communities">
               Kelola komunitas
             </Link>
             <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/dashboard">
               Kembali ke dashboard
             </Link>
+            <ThemeToggle />
           </div>
         </header>
         <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">

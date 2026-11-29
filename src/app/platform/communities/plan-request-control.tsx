@@ -23,7 +23,7 @@ export function PlanRequestControl({ requestId, communityName, planName, created
         <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50" disabled={pending} name="decision" type="submit" value="approve">Setujui dan aktifkan</button>
         <button className="min-h-10 rounded-xl border border-border px-4 text-sm font-semibold disabled:opacity-50" disabled={pending} name="decision" type="submit" value="reject">Tolak</button>
       </form>
-      {state.message && <p aria-live="polite" className={`mt-3 rounded-xl px-4 py-3 text-sm ${state.ok ? "bg-emerald-50 text-emerald-900" : "bg-destructive/10 text-destructive"}`}>{state.message}</p>}
+      {state.message && <p aria-live="polite" className={`mt-3 rounded-xl px-4 py-3 text-sm ${state.ok ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" : "bg-destructive/10 text-destructive"}`}>{state.message}</p>}
     </article>
   );
 }

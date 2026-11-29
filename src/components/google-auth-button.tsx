@@ -34,7 +34,7 @@ export function GoogleAuthButton({ nextPath }: { nextPath: string }) {
   return (
     <div className="mt-6 space-y-3">
       <button
-        className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#d9ded8] bg-white px-5 font-semibold text-[#17211e] transition hover:bg-[#f5f4ef] disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#d9ded8] bg-white px-5 font-semibold text-[#17211e] transition hover:bg-[#f5f4ef] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#2e3d35] dark:bg-[#1b2420] dark:text-[#edf2ee] dark:hover:bg-[#222e28]"
         disabled={isSubmitting}
         onClick={startGoogleSignIn}
         type="button"
@@ -43,7 +43,7 @@ export function GoogleAuthButton({ nextPath }: { nextPath: string }) {
         {isSubmitting ? "Menghubungkan ke Google…" : "Masuk dengan Google"}
       </button>
       {errorMessage && (
-        <p aria-live="polite" className="rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330]">
+        <p aria-live="polite" className="rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330] dark:border-[#5a2b20] dark:bg-[#2d1814] dark:text-[#f8a998]">
           {errorMessage}
         </p>
       )}

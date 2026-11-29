@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = {
   title: "Rekap Coach | Pushbike Academy Indonesia",
@@ -17,7 +18,7 @@ export default function CoachesSummaryPage({
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] sm:px-8 sm:py-8">
+        <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] dark:bg-[#0f1512] dark:text-[#9aa89e] sm:px-8 sm:py-8">
           <p className="mx-auto max-w-5xl py-16 text-sm">Memuat rekap coach…</p>
         </main>
       }
@@ -97,25 +98,28 @@ async function CoachesSummaryContent({
   }
 
   return (
-    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] sm:px-8 sm:py-8">
+    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] dark:bg-[#0f1512] dark:text-[#edf2ee] sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl space-y-6">
-        <div>
-          <Link
-            href={`/communities/${communityId}`}
-            className="text-xs font-medium text-[#748078] hover:text-[#17211e]"
-          >
-            ← Kembali ke {community.name}
-          </Link>
-          <h1 className="mt-1 text-2xl font-bold text-[#17211e]">
-            Rekap Mengajar Coach
-          </h1>
-          <p className="text-sm text-[#748078]">
-            Jumlah pertemuan yang diampu masing-masing coach, termasuk sesi sebagai coach pengganti.
-          </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <Link
+              href={`/communities/${communityId}`}
+              className="text-xs font-medium text-[#748078] hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:text-[#edf2ee]"
+            >
+              ← Kembali ke {community.name}
+            </Link>
+            <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">
+              Rekap Mengajar Coach
+            </h1>
+            <p className="text-sm text-[#748078] dark:text-[#9aa89e]">
+              Jumlah pertemuan yang diampu masing-masing coach, termasuk sesi sebagai coach pengganti.
+            </p>
+          </div>
+          <ThemeToggle />
         </div>
 
         {!coachMembers || coachMembers.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078]">
+          <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078] dark:border-[#2e3d35] dark:bg-[#161f1b] dark:text-[#9aa89e]">
             Belum ada coach terdaftar di komunitas ini.
           </p>
         ) : (
@@ -127,22 +131,22 @@ async function CoachesSummaryContent({
               return (
                 <div
                   key={m.user_id}
-                  className="rounded-2xl border border-[#e5e2db] bg-white p-4"
+                  className="rounded-2xl border border-[#e5e2db] bg-white p-4 dark:border-[#28352e] dark:bg-[#161f1b]"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h2 className="font-semibold text-[#17211e]">
+                      <h2 className="font-semibold text-[#17211e] dark:text-[#edf2ee]">
                         {prof?.full_name || "Coach"}
                       </h2>
-                      <p className="text-xs text-[#748078]">{prof?.phone || "-"}</p>
+                      <p className="text-xs text-[#748078] dark:text-[#9aa89e]">{prof?.phone || "-"}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xl font-bold text-[#17211e]">{total}</p>
-                      <p className="text-[11px] text-[#748078]">total sesi</p>
+                      <p className="text-xl font-bold text-[#17211e] dark:text-[#edf2ee]">{total}</p>
+                      <p className="text-[11px] text-[#748078] dark:text-[#9aa89e]">total sesi</p>
                     </div>
                   </div>
                   {subs > 0 && (
-                    <p className="mt-2 text-xs text-[#356389]">
+                    <p className="mt-2 text-xs text-[#356389] dark:text-[#7db3dd]">
                       Termasuk {subs} sesi sebagai coach pengganti
                     </p>
                   )}
@@ -153,19 +157,19 @@ async function CoachesSummaryContent({
         )}
 
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-[#17211e]">
+          <h2 className="text-sm font-semibold text-[#17211e] dark:text-[#edf2ee]">
             10 Pertemuan Terakhir
           </h2>
           <div className="space-y-2">
             {(sessions ?? []).slice(0, 10).map((s) => (
               <div
                 key={s.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5e2db] bg-white px-4 py-2.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5e2db] bg-white px-4 py-2.5 text-xs dark:border-[#28352e] dark:bg-[#161f1b]"
               >
-                <span className="font-medium text-[#17211e]">
+                <span className="font-medium text-[#17211e] dark:text-[#edf2ee]">
                   {classNameMap.get(s.class_id) ?? "Kelas"}
                 </span>
-                <span className="text-[#748078]">{s.session_date}</span>
+                <span className="text-[#748078] dark:text-[#9aa89e]">{s.session_date}</span>
               </div>
             ))}
           </div>

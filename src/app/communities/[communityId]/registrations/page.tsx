@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
   RegistrationAdminManager,
   type AdminRegistrationItem,
@@ -21,7 +22,7 @@ export default function CommunityRegistrationsPage({
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] sm:px-8 sm:py-8">
+        <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] dark:bg-[#0f1512] dark:text-[#9aa89e] sm:px-8 sm:py-8">
           <p className="mx-auto max-w-5xl py-16 text-sm">Memuat pendaftaran masuk…</p>
         </main>
       }
@@ -87,29 +88,32 @@ async function CommunityRegistrationsContent({
   });
 
   return (
-    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] sm:px-8 sm:py-8">
+    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] dark:bg-[#0f1512] dark:text-[#edf2ee] sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <Link
               href={`/communities/${communityId}`}
-              className="text-xs font-medium text-[#748078] hover:text-[#17211e]"
+              className="text-xs font-medium text-[#748078] hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:text-[#edf2ee]"
             >
               ← Kembali ke {community.name}
             </Link>
-            <h1 className="mt-1 text-2xl font-bold text-[#17211e]">
+            <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">
               Pendaftaran Masuk
             </h1>
-            <p className="text-sm text-[#748078]">
+            <p className="text-sm text-[#748078] dark:text-[#9aa89e]">
               Verifikasi pendaftaran reguler dan Free Trial dari orang tua.
             </p>
           </div>
-          <Link
-            href={`/communities/${communityId}/register`}
-            className="rounded-xl border border-[#dcd8cf] bg-white px-4 py-2 text-xs font-medium text-[#17211e] hover:bg-[#f4f2ec]"
-          >
-            Lihat Halaman Daftar
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/communities/${communityId}/register`}
+              className="rounded-xl border border-[#dcd8cf] bg-white px-4 py-2 text-xs font-medium text-[#17211e] hover:bg-[#f4f2ec] dark:border-[#28352e] dark:bg-[#161f1b] dark:text-[#edf2ee] dark:hover:bg-[#1e2a23]"
+            >
+              Lihat Halaman Daftar
+            </Link>
+            <ThemeToggle />
+          </div>
         </div>
 
         <RegistrationAdminManager
