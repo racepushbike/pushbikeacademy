@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/client";
 
@@ -13,7 +12,6 @@ type CompleteProfileFormProps = {
 };
 
 export function CompleteProfileForm({ initialName, initialPhone, nextPath, userId }: CompleteProfileFormProps) {
-  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -49,8 +47,7 @@ export function CompleteProfileForm({ initialName, initialPhone, nextPath, userI
       return;
     }
 
-    router.replace(getSafeNextPath(nextPath));
-    router.refresh();
+    window.location.replace(getSafeNextPath(nextPath));
   }
 
   return (
