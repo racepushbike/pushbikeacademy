@@ -123,13 +123,13 @@ export default function Home() {
         </details>
       </header>
 
-      <section className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-12 lg:grid-cols-[1.04fr_.96fr] lg:gap-12 lg:px-12 lg:pb-16 lg:pt-10">
+      <section className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-12 lg:grid-cols-[1.04fr_.96fr] lg:gap-8 lg:min-h-[calc(100svh-5rem)] lg:px-12 lg:pb-10 lg:pt-6">
         <div className="relative z-10">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#dbe7da] bg-white/80 px-3.5 py-2 text-xs font-bold text-[#476b4c] shadow-sm sm:text-sm">
             <span className="size-2 rounded-full bg-[#72a86f]" />
             Platform Academy Pushbike Indonesia
           </div>
-          <h1 className="mt-5 max-w-2xl text-[2.75rem] font-black leading-[1.08] tracking-[-0.035em] sm:text-6xl lg:text-[4.2rem]">
+          <h1 className="mt-5 max-w-2xl text-[2.75rem] font-black leading-[1.08] tracking-[-0.035em] sm:text-6xl lg:text-[3.6rem]">
             Ubah latihan komunitas jadi terukur,<br className="hidden sm:block" />
             <span className="text-[#e76245]">tanpa ribet rekap manual.</span>
           </h1>
