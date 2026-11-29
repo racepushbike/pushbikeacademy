@@ -147,6 +147,27 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
           {isRegister ? "Masuk" : "Daftar"}
         </Link>
       </p>
+
+      <p className="border-t border-[#edf0eb] pt-4 text-center text-xs leading-5 text-[#748078]">
+        Dengan melanjutkan, Anda menyetujui{" "}
+        <Link className="font-semibold text-[#46534d] underline underline-offset-4 hover:text-[#e76245]" href="/terms">
+          Syarat Layanan
+        </Link>{" "}
+        dan{" "}
+        <Link className="font-semibold text-[#46534d] underline underline-offset-4 hover:text-[#e76245]" href="/privacy">
+          Kebijakan Privasi
+        </Link>{" "}
+        (Part of{" "}
+        <a
+          className="font-semibold text-[#46534d] underline underline-offset-4 hover:text-[#e76245]"
+          href="https://racepushbike.com"
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          racepushbike.com
+        </a>
+        ).
+      </p>
       </form>
     </>
   );

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SiteFooter } from "@/components/site-footer";
 import {
   ArrowDown,
   ArrowRight,
@@ -19,7 +20,7 @@ import {
 export const metadata: Metadata = {
   title: "Pushbike Academy Indonesia | Kelola Akademi & Progres Rider Lebih Profesional",
   description:
-    "Platform manajemen akademi pushbike untuk pendaftaran trial, jadwal kelas, absensi lapangan, iuran, kurikulum latihan, riwayat lomba, hingga rapor progres real-time untuk orang tua.",
+    "Platform Manajemen Academy pushbike untuk pendaftaran trial, jadwal kelas, absensi lapangan, iuran, kurikulum latihan, riwayat lomba, hingga rapor progres real-time untuk orang tua.",
 };
 
 const features = [
@@ -126,7 +127,7 @@ export default function Home() {
         <div className="relative z-10">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#dbe7da] bg-white/80 px-3.5 py-2 text-xs font-bold text-[#476b4c] shadow-sm sm:text-sm">
             <span className="size-2 rounded-full bg-[#72a86f]" />
-            Sistem manajemen khusus akademi & komunitas pushbike Indonesia
+            Platform Academy Pushbike Indonesia
           </div>
           <h1 className="mt-5 max-w-2xl text-[2.75rem] font-black leading-[1.08] tracking-[-0.035em] sm:text-6xl lg:text-[4.2rem]">
             Ubah latihan komunitas jadi terukur,<br className="hidden sm:block" />
@@ -209,18 +210,18 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
           <h2 className="mb-8 text-center text-2xl font-black tracking-[-.025em] sm:mb-10 sm:text-3xl">Satu sistem untuk pengurus, coach, dan orang tua.</h2>
           <div className="grid gap-7 sm:grid-cols-3 sm:gap-8">
-          {[
-            ["Pengurus akademi", "Terima pendaftaran baru dan trial, kelola kelas, pantau iuran, dan cek rekap sesi mengajar coach tanpa Excel."],
-            ["coach di lapangan", "Isi absensi dengan cepat lewat HP, nilai skill Rider sesuai kurikulum, catat prestasi lomba, dan beri saran latihan."],
-            ["Orang tua Rider", "Pantau jadwal latihan, kehadiran, tagihan iuran, serta lihat grafik perkembangan dan rapor anak secara real-time."],
-          ].map(([title, description], index) => (
-            <div className="flex gap-4" key={title}>
-              <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${index === 0 ? "bg-[#fff0e7] text-[#d96a45]" : index === 1 ? "bg-[#edf5eb] text-[#57835a]" : "bg-[#f4effa] text-[#82659a]"}`}>
-                {index === 0 ? <UsersRound size={20} /> : index === 1 ? <ClipboardList size={20} /> : <Heart size={20} />}
-              </span>
-              <div><h3 className="font-extrabold">{title}</h3><p className="mt-1.5 max-w-xs text-sm leading-6 text-[#748078]">{description}</p></div>
-            </div>
-          ))}
+            {[
+              ["Pengurus akademi", "Terima pendaftaran baru dan trial, kelola kelas, pantau iuran, dan cek rekap sesi mengajar coach tanpa Excel."],
+              ["coach di lapangan", "Isi absensi dengan cepat lewat HP, nilai skill Rider sesuai kurikulum, catat prestasi lomba, dan beri saran latihan."],
+              ["Orang tua Rider", "Pantau jadwal latihan, kehadiran, tagihan iuran, serta lihat grafik perkembangan dan rapor anak secara real-time."],
+            ].map(([title, description], index) => (
+              <div className="flex gap-4" key={title}>
+                <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${index === 0 ? "bg-[#fff0e7] text-[#d96a45]" : index === 1 ? "bg-[#edf5eb] text-[#57835a]" : "bg-[#f4effa] text-[#82659a]"}`}>
+                  {index === 0 ? <UsersRound size={20} /> : index === 1 ? <ClipboardList size={20} /> : <Heart size={20} />}
+                </span>
+                <div><h3 className="font-extrabold">{title}</h3><p className="mt-1.5 max-w-xs text-sm leading-6 text-[#748078]">{description}</p></div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -267,13 +268,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-[#e9ede6] bg-white px-5 py-7 sm:px-8 lg:px-12">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <Link href="/" className="flex flex-col text-sm font-extrabold leading-none tracking-tight"><span>PUSHBIKE<span className="text-[#e76245]">ACADEMY</span></span><span className="mt-1 text-[8px] tracking-[.24em] text-[#64716b]">INDONESIA</span></Link>
-          <p className="text-xs text-[#68736b]">Untuk pengurus, coach, dan orang tua Rider.</p>
-          <div className="flex gap-4 text-xs font-bold text-[#64716b]"><Link href="/login" className="hover:text-[#e76245]">Masuk</Link><Link href="/register" className="hover:text-[#e76245]">Coba gratis</Link></div>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }
