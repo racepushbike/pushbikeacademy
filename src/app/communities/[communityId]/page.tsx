@@ -95,32 +95,32 @@ async function CommunityContent({
   ] = await Promise.all([
     isStaff
       ? supabase
-          .from("students")
-          .select("id", { count: "exact", head: true })
-          .eq("community_id", communityId)
-          .eq("is_active", true)
+        .from("students")
+        .select("id", { count: "exact", head: true })
+        .eq("community_id", communityId)
+        .eq("is_active", true)
       : Promise.resolve({ count: 0 }),
     isAdmin
       ? supabase
-          .from("registrations")
-          .select("id", { count: "exact", head: true })
-          .eq("community_id", communityId)
-          .eq("status", "pending_verification")
+        .from("registrations")
+        .select("id", { count: "exact", head: true })
+        .eq("community_id", communityId)
+        .eq("status", "pending_verification")
       : Promise.resolve({ count: 0 }),
     isAdmin
       ? supabase
-          .from("invoices")
-          .select("id", { count: "exact", head: true })
-          .eq("community_id", communityId)
-          .eq("status", "unpaid")
+        .from("invoices")
+        .select("id", { count: "exact", head: true })
+        .eq("community_id", communityId)
+        .eq("status", "unpaid")
       : Promise.resolve({ count: 0 }),
     isStaff
       ? supabase
-          .from("attendances")
-          .select("id", { count: "exact", head: true })
-          .eq("community_id", communityId)
-          .eq("status", "present")
-          .gte("created_at", weekStartIso)
+        .from("attendances")
+        .select("id", { count: "exact", head: true })
+        .eq("community_id", communityId)
+        .eq("status", "present")
+        .gte("created_at", weekStartIso)
       : Promise.resolve({ count: 0 }),
     isAdmin ? isCommunityOwner(supabase, communityId, userId) : Promise.resolve(false),
   ]);
@@ -214,7 +214,7 @@ async function CommunityContent({
     <main className="community-theme min-h-screen bg-background px-4 py-3 text-foreground sm:px-8 sm:py-5">
       <div className="mx-auto max-w-7xl">
         <header className="flex items-center justify-between gap-3 py-1">
-          <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold tracking-tight" href="/">
+          <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold tracking-tight" href="/dashboard">
             <BrandLogo size="sm" />
           </Link>
           <CommunityHeaderMenu />
