@@ -5,6 +5,7 @@ import {
   archivePlatformCommunity,
   restoreArchivedCommunity,
   togglePublicRegistrationApproval,
+  transferCommunityOwner,
   updatePlatformCommunity,
   type CommunityControlState,
 } from "./actions";
@@ -28,6 +29,7 @@ export type PlatformCommunity = {
   maxRiders: number | null;
   maxCoaches: number | null;
   adminNames: string[];
+  adminOptions?: Array<{ userId: string; name: string }>;
   adminPhones: string[];
   contactPhone: string | null;
   trainingLocation: string | null;
@@ -60,6 +62,7 @@ export function CommunityControl({
   const [restoreState, restoreAction, isRestoring] = useActionState(restoreArchivedCommunity, initialState);
   const [archiveState, archiveAction, isArchiving] = useActionState(archivePlatformCommunity, initialState);
   const [approvalState, approvalAction, isUpdatingApproval] = useActionState(togglePublicRegistrationApproval, initialState);
+  const [transferState, transferAction, isTransferring] = useActionState(transferCommunityOwner, initialState);
 
   const trialEndDate = new Date(community.trial_ends_at).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const statusLabel = {
@@ -256,6 +259,39 @@ export function CommunityControl({
           {archiveState.message && (
             <p aria-live="polite" className={`mt-3 rounded-xl px-4 py-3 text-sm ${archiveState.ok ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" : "bg-destructive/10 text-destructive"}`}>
               {archiveState.message}
+            </p>
+          )}
+          {community.adminOptions && community.adminOptions.length > 1 && (
+            <form
+              action={transferAction}
+              className="mt-4 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-end"
+              onSubmit={(event) => {
+                if (!window.confirm(`Pindahkan hak Owner ${community.name} ke admin yang dipilih?`)) {
+                  event.preventDefault();
+                }
+              }}
+            >
+              <input name="communityId" type="hidden" value={community.id} />
+              <label className="grid flex-1 gap-1 text-xs font-medium text-muted-foreground">
+                Transfer Owner ke admin lain
+                <select className="h-10 rounded-xl border border-input bg-background px-3 text-sm text-foreground" name="newOwnerUserId" required>
+                  {community.adminOptions.map((opt) => (
+                    <option key={opt.userId} value={opt.userId}>{opt.name}</option>
+                  ))}
+                </select>
+              </label>
+              <button
+                className="min-h-10 rounded-xl border border-border px-4 text-xs font-semibold transition hover:bg-muted disabled:opacity-60"
+                disabled={isTransferring}
+                type="submit"
+              >
+                {isTransferring ? "Memproses…" : "Transfer Owner"}
+              </button>
+            </form>
+          )}
+          {transferState.message && (
+            <p aria-live="polite" className={`mt-3 rounded-xl px-4 py-3 text-sm ${transferState.ok ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" : "bg-destructive/10 text-destructive"}`}>
+              {transferState.message}
             </p>
           )}
         </>

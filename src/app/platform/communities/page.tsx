@@ -53,13 +53,14 @@ async function PlatformCommunitiesContent() {
 
   const communityMembers = new Map<
     string,
-    { count: number; coachCount: number; adminNames: string[]; adminPhones: string[] }
+    { count: number; coachCount: number; adminNames: string[]; adminOptions: Array<{ userId: string; name: string }>; adminPhones: string[] }
   >();
   for (const membership of memberships ?? []) {
     const entry = communityMembers.get(membership.community_id) ?? {
       count: 0,
       coachCount: 0,
       adminNames: [],
+      adminOptions: [],
       adminPhones: [],
     };
     entry.count += 1;
@@ -68,7 +69,9 @@ async function PlatformCommunitiesContent() {
     }
     if (membership.role === "admin") {
       const prof = profileById.get(membership.user_id);
-      entry.adminNames.push(prof?.full_name?.trim() || "Nama belum diisi");
+      const adminName = prof?.full_name?.trim() || "Nama belum diisi";
+      entry.adminNames.push(adminName);
+      entry.adminOptions.push({ userId: membership.user_id, name: adminName });
       if (prof?.phone?.trim()) entry.adminPhones.push(prof.phone.trim());
     }
     communityMembers.set(membership.community_id, entry);
@@ -82,6 +85,7 @@ async function PlatformCommunitiesContent() {
       count: 0,
       coachCount: 0,
       adminNames: [],
+      adminOptions: [],
       adminPhones: [],
     };
     const planInfo = planByCode.get(community.plan);
@@ -106,6 +110,7 @@ async function PlatformCommunitiesContent() {
       maxRiders: planInfo?.max_riders ?? null,
       maxCoaches: planInfo?.max_coaches ?? null,
       adminNames: memberInfo.adminNames,
+      adminOptions: memberInfo.adminOptions,
       adminPhones: memberInfo.adminPhones,
       contactPhone: typeof settingsObj.contact_phone === "string" && settingsObj.contact_phone.trim() ? settingsObj.contact_phone.trim() : null,
       trainingLocation: typeof settingsObj.training_location === "string" && settingsObj.training_location.trim() ? settingsObj.training_location.trim() : null,
@@ -124,6 +129,21 @@ async function PlatformCommunitiesContent() {
             <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-4xl">Panel Platform &amp; Komunitas</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Link className="inline-flex min-h-10 items-center rounded-xl border border-border px-3 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground sm:text-sm" href="/platform/billing">
+              Pendapatan
+            </Link>
+            <Link className="inline-flex min-h-10 items-center rounded-xl border border-border px-3 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground sm:text-sm" href="/platform/plans">
+              Paket &amp; Harga
+            </Link>
+            <Link className="inline-flex min-h-10 items-center rounded-xl border border-border px-3 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground sm:text-sm" href="/platform/announcements">
+              Pengumuman
+            </Link>
+            <Link className="inline-flex min-h-10 items-center rounded-xl border border-border px-3 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground sm:text-sm" href="/platform/exercises">
+              Bank Latihan
+            </Link>
+            <Link className="inline-flex min-h-10 items-center rounded-xl border border-border px-3 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground sm:text-sm" href="/platform/audit-logs">
+              Log Audit
+            </Link>
             <Link className="inline-flex min-h-10 items-center rounded-xl border border-border px-3 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground sm:text-sm" href="/platform/templates">
               Template kurikulum
             </Link>

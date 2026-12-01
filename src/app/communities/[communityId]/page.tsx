@@ -93,6 +93,7 @@ async function CommunityContent({
     { count: unpaidInvoicesCount },
     { count: weeklyAttendanceCount },
     isOwner,
+    { data: platformAnnouncements },
   ] = await Promise.all([
     isStaff
       ? supabase
@@ -124,6 +125,14 @@ async function CommunityContent({
         .gte("created_at", weekStartIso)
       : Promise.resolve({ count: 0 }),
     isAdmin ? isCommunityOwner(supabase, communityId, userId) : Promise.resolve(false),
+    isAdmin
+      ? supabase
+          .from("platform_announcements")
+          .select("id, title, content")
+          .eq("is_active", true)
+          .order("created_at", { ascending: false })
+          .limit(2)
+      : Promise.resolve({ data: [] }),
   ]);
   type MenuItem = {
     href: string;
@@ -255,6 +264,17 @@ async function CommunityContent({
             <p className="mt-4 rounded-2xl border border-[#edc977] bg-[#fff8e7] p-4 text-sm leading-6 text-[#755b1f] dark:border-[#634c1c] dark:bg-[#2a2211] dark:text-[#f5d58b]">
               Komunitas ini dalam mode baca saja. Data tetap tersimpan, tetapi perubahan tidak dapat dilakukan.
             </p>
+          )}
+
+          {isAdmin && platformAnnouncements && platformAnnouncements.length > 0 && (
+            <div className="mt-4 space-y-2">
+              {platformAnnouncements.map((item) => (
+                <div className="rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-sm" key={item.id}>
+                  <p className="font-bold text-primary">{item.title}</p>
+                  <p className="mt-0.5 text-muted-foreground">{item.content}</p>
+                </div>
+              ))}
+            </div>
           )}
 
           {isStaff && (

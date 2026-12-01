@@ -71,6 +71,41 @@ export function DashboardHeaderMenu({
               >
                 Template platform
               </Link>
+              <Link
+                className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-foreground transition hover:bg-muted"
+                href="/platform/billing"
+                onClick={() => setOpen(false)}
+              >
+                Pendapatan platform
+              </Link>
+              <Link
+                className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-foreground transition hover:bg-muted"
+                href="/platform/plans"
+                onClick={() => setOpen(false)}
+              >
+                Paket &amp; Harga
+              </Link>
+              <Link
+                className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-foreground transition hover:bg-muted"
+                href="/platform/announcements"
+                onClick={() => setOpen(false)}
+              >
+                Pengumuman platform
+              </Link>
+              <Link
+                className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-foreground transition hover:bg-muted"
+                href="/platform/exercises"
+                onClick={() => setOpen(false)}
+              >
+                Bank latihan global
+              </Link>
+              <Link
+                className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-foreground transition hover:bg-muted"
+                href="/platform/audit-logs"
+                onClick={() => setOpen(false)}
+              >
+                Log audit
+              </Link>
             </>
           )}
           <form action={signOut}>

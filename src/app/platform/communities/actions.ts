@@ -200,6 +200,32 @@ export async function togglePublicRegistrationApproval(
   };
 }
 
+export async function transferCommunityOwner(
+  _previousState: CommunityControlState,
+  formData: FormData,
+): Promise<CommunityControlState> {
+  const communityId = String(formData.get("communityId") ?? "").trim();
+  const newOwnerUserId = String(formData.get("newOwnerUserId") ?? "").trim();
+  if (!isUuid(communityId) || !isUuid(newOwnerUserId)) {
+    return { ok: false, message: "Komunitas atau admin tujuan tidak valid." };
+  }
+
+  const { supabase, userId } = await requirePlatformAdmin();
+  const { error } = await supabase.rpc("transfer_community_owner", {
+    p_community_id: communityId,
+    p_new_owner_user_id: newOwnerUserId,
+  });
+
+  if (error) {
+    return { ok: false, message: "Transfer owner belum berhasil. Pastikan target adalah admin di komunitas ini." };
+  }
+
+  await logPlatformAction(supabase, userId, "transfer_community_owner", communityId, { newOwnerUserId });
+  revalidatePath("/platform/communities");
+  revalidatePath(`/communities/${communityId}`);
+  return { ok: true, message: "Owner komunitas berhasil dipindahkan." };
+}
+
 function isCommunityStatus(value: string): value is "trial" | "active" | "expired" | "suspended" {
   return value === "trial" || value === "active" || value === "expired" || value === "suspended";
 }
