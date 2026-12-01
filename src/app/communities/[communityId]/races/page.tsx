@@ -10,6 +10,7 @@ import {
   RaceResultsManager,
   type RaceResultItem,
 } from "@/components/race-results-manager";
+import { RaceEventsManager, type RaceEventItem } from "@/components/race-events-manager";
 
 export const metadata: Metadata = {
   title: "Riwayat Lomba | Pushbike Academy Indonesia",
@@ -53,7 +54,7 @@ async function CommunityRacesContent({
   const isStaff = memberships?.some((m) => m.role === "admin" || m.role === "coach");
   if (!community || !isStaff) notFound();
 
-  const [{ data: students }, { data: raceRows }] = await Promise.all([
+  const [{ data: students }, { data: raceRows }, { data: eventRows }] = await Promise.all([
     supabase
       .from("students")
       .select("id, name")
@@ -65,7 +66,22 @@ async function CommunityRacesContent({
       .select("id, student_id, event_name, event_date, category, position, notes, source, students(name)")
       .eq("community_id", communityId)
       .order("event_date", { ascending: false }),
+    supabase
+      .from("race_events")
+      .select("id, title, event_date, location, category_info, registration_url, notes")
+      .eq("community_id", communityId)
+      .order("event_date", { ascending: true }),
   ]);
+
+  const upcomingEvents: RaceEventItem[] = (eventRows ?? []).map((ev) => ({
+    id: ev.id,
+    title: ev.title,
+    eventDate: ev.event_date,
+    location: ev.location,
+    categoryInfo: ev.category_info,
+    registrationUrl: ev.registration_url,
+    notes: ev.notes,
+  }));
 
   const results: RaceResultItem[] = (raceRows ?? []).map((r) => {
     const st = Array.isArray(r.students) ? r.students[0] : r.students;
@@ -102,6 +118,13 @@ async function CommunityRacesContent({
           </div>
           <ThemeToggle />
         </div>
+
+        <RaceEventsManager
+          canWrite={isStaff}
+          communityId={communityId}
+          events={upcomingEvents}
+          userId={userId}
+        />
 
         <RaceResultsManager
           communityId={communityId}

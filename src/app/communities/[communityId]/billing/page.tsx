@@ -31,7 +31,7 @@ async function BillingContent({
   const { supabase, community, isAdmin, canWrite } = await requireCommunityBillingAccess(communityId);
   const { data: invoiceRows, error: invoicesError } = await supabase
     .from("invoices")
-    .select("id, student_id, title, amount, due_date, status, paid_at, created_at")
+    .select("id, student_id, title, amount, due_date, status, paid_at, proof_path, created_at")
     .eq("community_id", communityId)
     .order("created_at", { ascending: false });
 
@@ -110,6 +110,21 @@ async function BillingContent({
     studentIds: studentIdsByClassId.get(c.id) ?? [],
   }));
 
+  const proofPaths = (invoiceRows ?? [])
+    .map((inv) => inv.proof_path)
+    .filter((p): p is string => Boolean(p));
+  const proofUrlByPath = new Map<string, string>();
+  if (proofPaths.length > 0) {
+    const { data: signedUrls } = await supabase.storage
+      .from("invoice-proofs")
+      .createSignedUrls(proofPaths, 60 * 60);
+    for (const entry of signedUrls ?? []) {
+      if (entry.path && entry.signedUrl) {
+        proofUrlByPath.set(entry.path, entry.signedUrl);
+      }
+    }
+  }
+
   const invoices: InvoiceRecord[] = (invoiceRows ?? []).map((invoice) => ({
     id: invoice.id,
     studentId: invoice.student_id,
@@ -121,6 +136,8 @@ async function BillingContent({
     dueDate: invoice.due_date,
     status: invoice.status as InvoiceStatus,
     paidAt: invoice.paid_at,
+    proofPath: invoice.proof_path ?? null,
+    proofUrl: invoice.proof_path ? (proofUrlByPath.get(invoice.proof_path) ?? null) : null,
   }));
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",

@@ -18,6 +18,7 @@ import {
   Landmark,
   Megaphone,
   NotebookPen,
+  Package,
   Settings,
   Trophy,
   UserCheck,
@@ -157,6 +158,7 @@ async function CommunityContent({
       { href: `${route}/coaching`, title: "Catatan dan latihan", icon: NotebookPen, iconStyle: "bg-[#faedf0] text-[#bf6376] dark:bg-[#331d22] dark:text-[#e88a9d]" },
       { href: `${route}/curriculum`, title: "Kurikulum", icon: BookOpenCheck, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
       { href: `${route}/races`, title: "Riwayat Lomba", icon: Trophy, iconStyle: "bg-[#fff4e5] text-[#9a5b13] dark:bg-[#332717] dark:text-[#f4b860]" },
+      { href: `${route}/inventory`, title: "Inventaris", icon: Package, iconStyle: "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" },
     ];
     if (isAdmin) {
       latihanItems.unshift({ href: `${route}/classes`, title: "Kelas", icon: CalendarDays, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" });

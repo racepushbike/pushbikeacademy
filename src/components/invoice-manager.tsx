@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { downloadCsv } from "@/lib/csv";
+import { prepareProofFile } from "@/lib/images/prepare-proof-file";
 
 export type InvoiceStatus = "unpaid" | "paid" | "void";
 
@@ -28,6 +30,8 @@ export type InvoiceRecord = {
   dueDate: string | null;
   status: InvoiceStatus;
   paidAt: string | null;
+  proofPath?: string | null;
+  proofUrl?: string | null;
 };
 
 type InvoiceManagerProps = {
@@ -101,6 +105,7 @@ export function InvoiceManager({
   const [dueDate, setDueDate] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [uploadingProofId, setUploadingProofId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -173,6 +178,11 @@ export function InvoiceManager({
         return;
       }
 
+      if (status === "void" && invoice.proofPath) {
+        await supabase.storage.from("invoice-proofs").remove([invoice.proofPath]);
+        await supabase.from("invoices").update({ proof_path: null }).eq("community_id", communityId).eq("id", invoice.id);
+      }
+
       // Sinkronkan ke buku kas komunitas (best-effort)
       if (status === "paid") {
         await supabase.from("cash_transactions").upsert(
@@ -202,6 +212,73 @@ export function InvoiceManager({
     } finally {
       setUpdatingId(null);
     }
+  }
+
+  async function handleUploadProof(invoice: InvoiceRecord, file: File) {
+    setErrorMessage("");
+    setSuccessMessage("");
+    setUploadingProofId(invoice.id);
+    try {
+      let prepared: Awaited<ReturnType<typeof prepareProofFile>>;
+      try {
+        prepared = await prepareProofFile(file);
+      } catch (prepErr) {
+        setErrorMessage(prepErr instanceof Error ? prepErr.message : "File bukti belum bisa diproses.");
+        return;
+      }
+
+      const supabase = createClient();
+      const path = `${communityId}/${invoice.id}/${crypto.randomUUID()}.${prepared.ext}`;
+      const { error: uploadErr } = await supabase.storage
+        .from("invoice-proofs")
+        .upload(path, prepared.file, {
+          contentType: prepared.contentType,
+          upsert: false,
+        });
+
+      if (uploadErr) {
+        setErrorMessage("Bukti transfer gagal diunggah. Coba lagi.");
+        return;
+      }
+
+      const { error: updateErr } = await supabase
+        .from("invoices")
+        .update({ proof_path: path })
+        .eq("community_id", communityId)
+        .eq("id", invoice.id);
+
+      if (updateErr) {
+        await supabase.storage.from("invoice-proofs").remove([path]);
+        setErrorMessage("Bukti transfer belum berhasil disimpan.");
+        return;
+      }
+
+      if (invoice.proofPath && invoice.proofPath !== path) {
+        await supabase.storage.from("invoice-proofs").remove([invoice.proofPath]);
+      }
+
+      setSuccessMessage("Bukti transfer berhasil diunggah.");
+      router.refresh();
+    } catch {
+      setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+    } finally {
+      setUploadingProofId(null);
+    }
+  }
+
+  function handleExportCsv() {
+    downloadCsv(
+      `iuran-komunitas-${today}.csv`,
+      ["Nama Tagihan", "Rider", "Nominal (IDR)", "Jatuh Tempo", "Status", "Tanggal Lunas"],
+      invoices.map((inv) => [
+        inv.title,
+        inv.studentName,
+        inv.amount,
+        inv.dueDate ?? "",
+        statusLabel(inv, today),
+        inv.paidAt ? new Date(inv.paidAt).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" }) : "",
+      ]),
+    );
   }
 
   return (
@@ -311,9 +388,20 @@ export function InvoiceManager({
       )}
 
       <section aria-labelledby="invoice-list-heading">
-        <div>
-          <h2 className="text-lg font-semibold" id="invoice-list-heading">Daftar tagihan</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{invoices.length} tagihan</p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold" id="invoice-list-heading">Daftar tagihan</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{invoices.length} tagihan</p>
+          </div>
+          {isAdmin && invoices.length > 0 && (
+            <button
+              className="min-h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium transition hover:bg-muted"
+              onClick={handleExportCsv}
+              type="button"
+            >
+              Ekspor CSV
+            </button>
+          )}
         </div>
 
         {invoices.length > 0 ? (
@@ -339,7 +427,43 @@ export function InvoiceManager({
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                     {invoice.dueDate && <span>Jatuh tempo {formatDate(invoice.dueDate)}</span>}
                     {invoice.paidAt && <span>Dibayar {new Date(invoice.paidAt).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" })}</span>}
+                    {invoice.proofUrl && (
+                      <a
+                        className="font-medium text-primary underline"
+                        href={invoice.proofUrl}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                      >
+                        Lihat bukti transfer
+                      </a>
+                    )}
                   </div>
+
+                  {!isAdmin && canWrite && invoice.status === "unpaid" && (
+                    <div className="mt-4 border-t border-border pt-3">
+                      <label className="inline-flex min-h-10 cursor-pointer items-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/85">
+                        {uploadingProofId === invoice.id
+                          ? "Mengunggah…"
+                          : invoice.proofPath
+                            ? "Ganti bukti transfer"
+                            : "Unggah bukti transfer"}
+                        <input
+                          accept="image/png,image/jpeg,image/webp,application/pdf"
+                          className="hidden"
+                          disabled={uploadingProofId === invoice.id}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (file) void handleUploadProof(invoice, file);
+                          }}
+                          type="file"
+                        />
+                      </label>
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        Foto otomatis dikompres maks. 300 KB (WebP), PDF maks. 500 KB.
+                      </p>
+                    </div>
+                  )}
 
                   {isAdmin && canWrite && (
                     <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
