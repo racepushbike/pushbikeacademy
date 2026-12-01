@@ -14,16 +14,25 @@ export const metadata: Metadata = {
   title: "Komunitas | Pushbike Academy Indonesia",
 };
 
-export default function DashboardPage() {
+export default function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ stay?: string }>;
+}) {
   return (
     <Suspense fallback={<main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] dark:bg-[#0f1512] dark:text-[#9aa89e] sm:px-8 sm:py-8"><p className="mx-auto max-w-5xl py-16 text-sm">Memuat komunitas…</p></main>}>
-      <DashboardContent />
+      <DashboardContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function DashboardContent() {
+async function DashboardContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ stay?: string }>;
+}) {
   await connection();
+  const { stay } = await searchParams;
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getClaims();
   const userId = authData?.claims.sub;
@@ -55,6 +64,11 @@ async function DashboardContent() {
     redirect(`/communities/${memberships[0].community_id}/progress`);
   }
 
+  // Super Admin murni tanpa komunitas langsung diarahkan ke Panel Super Admin
+  if (platformAdmin && stay !== "1" && (!communities || communities.length === 0)) {
+    redirect("/platform/communities");
+  }
+
   const roles = new Map(memberships?.map((membership) => [membership.community_id, membership.role]));
   const isParentOnly = Boolean(memberships?.length && memberships.every((m) => m.role === "parent"));
   return (
@@ -83,6 +97,30 @@ async function DashboardContent() {
         </header>
 
         <section className="py-8 sm:py-14">
+          {platformAdmin && (
+            <div className="mb-8 rounded-2xl border border-[#203c30]/15 bg-[#203c30] p-5 text-white dark:border-[#2f5242] sm:p-6">
+              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#b6d6a6]">Mode Super Admin</p>
+              <h2 className="mt-1.5 text-xl font-bold tracking-tight sm:text-2xl">Panel Pengelola Platform</h2>
+              <p className="mt-1 text-sm text-white/75">
+                Pantau semua komunitas, kuota Rider/Coach, persetujuan pendaftaran publik, permintaan paket, dan template kurikulum.
+              </p>
+              <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+                <Link
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#f4c66f] px-4 text-sm font-bold text-[#26382c] transition hover:bg-[#ffda8c]"
+                  href="/platform/communities"
+                >
+                  Buka Kelola Komunitas
+                </Link>
+                <Link
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"
+                  href="/platform/templates"
+                >
+                  Template Kurikulum
+                </Link>
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end sm:gap-5">
             <div>
               <p className="text-sm font-extrabold text-[#df6949]">Ruang Anda</p>
