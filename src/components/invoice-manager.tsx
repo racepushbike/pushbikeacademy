@@ -64,6 +64,7 @@ function formatDate(date: string) {
 function statusLabel(invoice: InvoiceRecord, today: string) {
   if (invoice.status === "paid") return "Lunas";
   if (invoice.status === "void") return "Dibatalkan";
+  if (invoice.proofPath) return "Menunggu konfirmasi";
   if (invoice.dueDate && invoice.dueDate < today) return "Terlambat";
   return "Belum lunas";
 }
@@ -418,7 +419,7 @@ export function InvoiceManager({
                         {invoice.studentName}{!invoice.studentIsActive && " · Rider nonaktif"}
                       </p>
                     </div>
-                    <span className={`rounded-full px-3 py-1 text-xs font-medium ${invoice.status === "paid" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : invoice.status === "void" ? "bg-muted text-muted-foreground" : label === "Terlambat" ? "bg-destructive/10 text-destructive" : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"}`}>
+                    <span className={`rounded-full px-3 py-1 text-xs font-medium ${invoice.status === "paid" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : invoice.status === "void" ? "bg-muted text-muted-foreground" : label === "Menunggu konfirmasi" ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200" : label === "Terlambat" ? "bg-destructive/10 text-destructive" : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"}`}>
                       {label}
                     </span>
                   </div>

@@ -92,6 +92,7 @@ async function CommunityContent({
     { count: activeRidersCount },
     { count: pendingRegistrationsCount },
     { count: unpaidInvoicesCount },
+    { count: pendingProofInvoicesCount },
     { count: weeklyAttendanceCount },
     isOwner,
     { data: platformAnnouncements },
@@ -116,6 +117,14 @@ async function CommunityContent({
         .select("id", { count: "exact", head: true })
         .eq("community_id", communityId)
         .eq("status", "unpaid")
+      : Promise.resolve({ count: 0 }),
+    isAdmin
+      ? supabase
+        .from("invoices")
+        .select("id", { count: "exact", head: true })
+        .eq("community_id", communityId)
+        .eq("status", "unpaid")
+        .not("proof_path", "is", null)
       : Promise.resolve({ count: 0 }),
     isStaff
       ? supabase
@@ -185,8 +194,9 @@ async function CommunityContent({
     });
 
     if (isAdmin) {
+      const pendingProofBadge = (pendingProofInvoicesCount ?? 0) > 0 ? (pendingProofInvoicesCount ?? 0) : undefined;
       const keuanganItems: MenuItem[] = [
-        { href: `${route}/billing`, title: "Iuran", icon: WalletCards, iconStyle: "bg-[#fbf4df] text-[#a78333] dark:bg-[#332a17] dark:text-[#ebc367]" },
+        { href: `${route}/billing`, title: "Iuran", icon: WalletCards, iconStyle: "bg-[#fbf4df] text-[#a78333] dark:bg-[#332a17] dark:text-[#ebc367]", badge: pendingProofBadge },
       ];
       if (isOwner) {
         keuanganItems.push({ href: `${route}/cashbook`, title: "Kas Komunitas", icon: Landmark, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" });
