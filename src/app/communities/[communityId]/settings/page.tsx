@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CommunitySettingsForm } from "./community-settings-form";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
+import { isCommunityOwner } from "@/lib/communities/owner";
 
 export const metadata: Metadata = { title: "Pengaturan komunitas | Pushbike Academy Indonesia" };
 
@@ -17,7 +18,12 @@ export default function CommunitySettingsPage({ params }: { params: Promise<{ co
 
 async function CommunitySettingsContent({ params }: { params: Promise<{ communityId: string }> }) {
   const { communityId } = await params;
-  const { supabase, community, canWrite } = await requireCommunityAdmin(communityId);
+  const { supabase, community, canWrite, userId } = await requireCommunityAdmin(communityId);
+  const isOwner = await isCommunityOwner(supabase, communityId, userId);
+  if (!isOwner) {
+    const { notFound } = await import("next/navigation");
+    notFound();
+  }
   const { data } = await supabase.from("communities").select("name, logo_url, settings").eq("id", communityId).single();
   const settings = data?.settings && typeof data.settings === "object" && !Array.isArray(data.settings)
     ? data.settings as Record<string, unknown>

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CashbookManager, type CashTransactionRecord, type CashTransactionType } from "@/components/cashbook-manager";
 import { requireCommunityBillingAccess } from "@/lib/communities/billing";
+import { isCommunityOwner } from "@/lib/communities/owner";
 
 export const metadata: Metadata = {
   title: "Kas Komunitas | Pushbike Academy Indonesia",
@@ -45,6 +46,8 @@ async function CashbookContent({
 
   const { data: authData } = await supabase.auth.getClaims();
   const userId = authData?.claims.sub ?? "";
+  const isOwner = userId ? await isCommunityOwner(supabase, communityId, userId) : false;
+  if (!isOwner) notFound();
 
   const nowInJakarta = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",

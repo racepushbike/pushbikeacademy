@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PlanRequestForm } from "./plan-request-form";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
+import { isCommunityOwner } from "@/lib/communities/owner";
 import { FALLBACK_PLAN_PRICES } from "@/lib/pricing";
 
 export const metadata: Metadata = { title: "Paket komunitas | Pushbike Academy Indonesia" };
@@ -18,7 +19,12 @@ export default function CommunitySubscriptionPage({ params }: { params: Promise<
 
 async function SubscriptionContent({ params }: { params: Promise<{ communityId: string }> }) {
   const { communityId } = await params;
-  const { supabase, community, canWrite } = await requireCommunityAdmin(communityId);
+  const { supabase, community, canWrite, userId } = await requireCommunityAdmin(communityId);
+  const isOwner = await isCommunityOwner(supabase, communityId, userId);
+  if (!isOwner) {
+    const { notFound } = await import("next/navigation");
+    notFound();
+  }
   const [plansWithPricingResult, { data: currentCommunity }, { data: pendingRequest }] = await Promise.all([
     supabase
       .from("subscription_plans")
