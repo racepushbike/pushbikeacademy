@@ -1,19 +1,23 @@
-import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { ArrowRight, Plus } from "lucide-react";
+import { PageLoader } from "@/components/page-loader";
 import { BrandLogo } from "@/components/brand-logo";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { signOut } from "@/app/actions/auth";
+import { DashboardHeaderMenu } from "@/components/dashboard-header-menu";
 import { createClient } from "@/lib/supabase/server";
 import { getTrialState, type CommunityStatus } from "@/lib/trial";
 
 export const metadata: Metadata = {
   title: "Komunitas | Pushbike Academy Indonesia",
 };
+
+function getSevenDaysFromNowIso() {
+  return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+}
 
 export default function DashboardPage({
   searchParams,
@@ -52,13 +56,13 @@ async function DashboardContent({
       .maybeSingle(),
   ]);
 
-  const communityIds = memberships?.map((membership) => membership.community_id) ?? [];
+  const communityIds = [...new Set(memberships?.map((membership) => membership.community_id) ?? [])];
   const { data: communities } = communityIds.length > 0
     ? await supabase
-      .from("communities")
-      .select("id, name, slug, logo_url, status, trial_ends_at")
-      .in("id", communityIds)
-      .order("name")
+        .from("communities")
+        .select("id, name, slug, logo_url, status, plan, trial_ends_at")
+        .in("id", communityIds)
+        .order("name")
     : { data: [] };
 
   if (memberships?.length === 1 && memberships[0].role === "parent" && communities?.length === 1) {
@@ -70,110 +74,204 @@ async function DashboardContent({
     redirect("/platform/communities");
   }
 
-  const roles = new Map(memberships?.map((membership) => [membership.community_id, membership.role]));
+  // Efficient count-only queries for Super Admin KPIs
+  const sevenDaysIso = getSevenDaysFromNowIso();
+  const [
+    { count: totalCommunitiesCount },
+    { count: pendingPlanRequestsCount },
+    { count: pendingApprovalCount },
+    { count: expiringTrialCount },
+  ] = platformAdmin
+    ? await Promise.all([
+        supabase.from("communities").select("id", { count: "exact", head: true }),
+        supabase
+          .from("subscription_plan_requests")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "pending"),
+        supabase
+          .from("communities")
+          .select("id", { count: "exact", head: true })
+          .is("archived_at", null)
+          .is("approved_at", null),
+        supabase
+          .from("communities")
+          .select("id", { count: "exact", head: true })
+          .is("archived_at", null)
+          .eq("status", "trial")
+          .lte("trial_ends_at", sevenDaysIso),
+      ])
+    : [{ count: 0 }, { count: 0 }, { count: 0 }, { count: 0 }];
+
+  // Collect all roles per community (do not overwrite multi-role memberships)
+  const rolesByCommunity = new Map<string, string[]>();
+  for (const membership of memberships ?? []) {
+    const existing = rolesByCommunity.get(membership.community_id) ?? [];
+    if (!existing.includes(membership.role)) existing.push(membership.role);
+    rolesByCommunity.set(membership.community_id, existing);
+  }
   const isParentOnly = Boolean(memberships?.length && memberships.every((m) => m.role === "parent"));
+
   return (
-    <main className="min-h-screen bg-[#fbfaf7] px-4 py-5 text-[#17211e] dark:bg-[#0f1512] dark:text-[#edf2ee] sm:px-8 sm:py-8">
-      <div className="mx-auto max-w-5xl">
-        <header className="flex flex-col gap-3 border-b border-[#e9ede6] pb-5 dark:border-[#28352e] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pb-6">
-          <Link className="inline-flex min-h-11 items-center gap-2.5 text-sm font-extrabold tracking-tight" href="/">
+    <main className="community-theme min-h-screen bg-background px-4 py-3 text-foreground sm:px-8 sm:py-5">
+      <div className="mx-auto max-w-5xl pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        {/* S1: Compact 1-row header */}
+        <header className="flex items-center justify-between gap-3 py-1">
+          <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold tracking-tight" href="/dashboard">
             <BrandLogo size="sm" />
           </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            {isParentOnly && (
-              <Link className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-[#64716b] transition hover:bg-white hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:bg-[#161f1b] dark:hover:text-[#edf2ee]" href="/children">Profil anak &amp; pendaftaran</Link>
-            )}
-            {platformAdmin && <>
-              <Link className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-[#64716b] transition hover:bg-white hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:bg-[#161f1b] dark:hover:text-[#edf2ee]" href="/platform/communities">Komunitas platform</Link>
-              <Link className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-[#64716b] transition hover:bg-white hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:bg-[#161f1b] dark:hover:text-[#edf2ee]" href="/platform/communities#plan-requests">Permintaan paket</Link>
-              <Link className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-[#64716b] transition hover:bg-white hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:bg-[#161f1b] dark:hover:text-[#edf2ee]" href="/platform/templates">Template platform</Link>
-            </>}
-            <form action={signOut}>
-              <button className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-[#64716b] transition hover:bg-white hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:bg-[#161f1b] dark:hover:text-[#edf2ee]" type="submit">
-                Keluar
-              </button>
-            </form>
-            <ThemeToggle />
-          </div>
+          <DashboardHeaderMenu
+            isParentOnly={isParentOnly}
+            isPlatformAdmin={Boolean(platformAdmin)}
+            pendingPlanRequestsCount={pendingPlanRequestsCount ?? 0}
+          />
         </header>
 
-        <section className="py-8 sm:py-14">
+        <section className="pt-3 sm:pt-6">
+          {/* S2: Super Admin Panel with 2x2 actionable count strip */}
           {platformAdmin && (
-            <div className="mb-8 rounded-2xl border border-[#203c30]/15 bg-[#203c30] p-5 text-white dark:border-[#2f5242] sm:p-6">
+            <div className="mb-7 rounded-3xl bg-[#203c30] p-4 text-white dark:border dark:border-[#2f5242] sm:p-6">
               <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#b6d6a6]">Mode Super Admin</p>
-              <h2 className="mt-1.5 text-xl font-bold tracking-tight sm:text-2xl">Panel Pengelola Platform</h2>
-              <p className="mt-1 text-sm text-white/75">
-                Pantau semua komunitas, kuota Rider/Coach, persetujuan pendaftaran publik, permintaan paket, dan template kurikulum.
+              <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Panel Pengelola Platform</h1>
+              <p className="mt-1 text-sm text-white/80">
+                Pantau komunitas, kuota, dan permintaan paket dalam satu tempat.
               </p>
-              <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 <Link
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#f4c66f] px-4 text-sm font-bold text-[#26382c] transition hover:bg-[#ffda8c]"
+                  className="rounded-2xl border border-white/15 bg-white/10 p-3 transition hover:bg-white/15"
                   href="/platform/communities"
                 >
-                  Buka Kelola Komunitas
+                  <p className="text-xs text-white/75">Total komunitas</p>
+                  <p className="mt-1 text-xl font-extrabold">{totalCommunitiesCount ?? 0}</p>
                 </Link>
                 <Link
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"
-                  href="/platform/templates"
+                  className="rounded-2xl border border-white/15 bg-white/10 p-3 transition hover:bg-white/15"
+                  href="/platform/communities#plan-requests"
                 >
-                  Template Kurikulum
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="text-xs text-white/75">Permintaan paket</p>
+                    {(pendingPlanRequestsCount ?? 0) > 0 && (
+                      <span className="rounded-full bg-[#f4c66f] px-1.5 py-0.5 text-[10px] font-bold text-[#26382c]">
+                        {pendingPlanRequestsCount}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xl font-extrabold">{pendingPlanRequestsCount ?? 0}</p>
+                </Link>
+                <Link
+                  className="rounded-2xl border border-white/15 bg-white/10 p-3 transition hover:bg-white/15"
+                  href="/platform/communities"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="text-xs text-white/75">Perlu approval</p>
+                    {(pendingApprovalCount ?? 0) > 0 && (
+                      <span className="rounded-full bg-[#f4c66f] px-1.5 py-0.5 text-[10px] font-bold text-[#26382c]">
+                        {pendingApprovalCount}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xl font-extrabold">{pendingApprovalCount ?? 0}</p>
+                </Link>
+                <Link
+                  className="rounded-2xl border border-white/15 bg-white/10 p-3 transition hover:bg-white/15"
+                  href="/platform/communities"
+                >
+                  <p className="text-xs text-white/75">Trial ≤ 7 hari</p>
+                  <p className="mt-1 text-xl font-extrabold">{expiringTrialCount ?? 0}</p>
+                </Link>
+              </div>
+
+              <div className="mt-4">
+                <Link
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#f4c66f] px-4 text-sm font-bold text-[#26382c] transition hover:bg-[#ffda8c] sm:w-auto"
+                  href="/platform/communities"
+                >
+                  Buka Kelola Komunitas <ArrowRight size={16} />
                 </Link>
               </div>
             </div>
           )}
 
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end sm:gap-5">
-            <div>
-              <p className="text-sm font-extrabold text-[#df6949]">Ruang Anda</p>
-              <h1 className="mt-2 text-3xl font-black tracking-[-.04em] sm:text-4xl">Komunitas</h1>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-[#748078] dark:text-[#9aa89e] sm:text-base">Pilih komunitas untuk melihat status dan masa trial.</p>
-            </div>
-            <Link className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#e76245] px-5 text-sm font-bold text-white shadow-[0_10px_24px_-14px_#bd4934] transition hover:bg-[#d65337] sm:w-auto" href="/communities/new">
-              Buat komunitas
-            </Link>
-          </div>
-
-          {error ? (
-            <p className="mt-8 rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330] dark:border-[#5a2b20] dark:bg-[#2d1814] dark:text-[#f8a998]">
-              Daftar komunitas belum dapat dimuat. Coba muat ulang halaman.
-            </p>
-          ) : communities && communities.length > 0 ? (
-            <div className="mt-6 grid gap-3 sm:mt-8 sm:grid-cols-2 sm:gap-4">
-              {communities.map((community) => (
-                <Link
-                  className="group block min-w-0 rounded-2xl border border-[#e9ede6] bg-white p-4 transition hover:border-[#e76245]/40 hover:shadow-[0_18px_40px_-28px_rgba(35,57,45,.3)] dark:border-[#28352e] dark:bg-[#161f1b] dark:hover:border-[#e76245]/50 dark:hover:shadow-none sm:p-6"
-                  href={`/communities/${community.id}`}
-                  key={community.id}
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex min-w-0 items-start gap-3">
-                      {community.logo_url && <Image alt="" className="size-12 shrink-0 rounded-xl bg-[#f5f5f1] object-contain p-1 dark:bg-[#1e2a23]" height={48} src={community.logo_url} unoptimized width={48} />}
-                      <div className="min-w-0">
-                      <h2 className="break-words text-lg font-extrabold tracking-tight group-hover:text-[#d65337] dark:group-hover:text-[#f08b5c]">{community.name}</h2>
-                      <p className="mt-1 break-all text-sm text-[#89928b] dark:text-[#9aa89e]">/komunitas/{community.slug}</p>
-                      </div>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-[#eff5ee] px-3 py-1 text-xs font-bold capitalize text-[#4c8051] dark:bg-[#1e2e20] dark:text-[#8fd18b]">
-                      {roles.get(community.id)}
-                    </span>
-                  </div>
-                  <p className="mt-6 text-sm font-bold text-[#34413b] dark:text-[#d3dfd6]">
-                    {getTrialState(community.status as CommunityStatus, community.trial_ends_at).label}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-6 rounded-2xl border border-dashed border-[#d9ded8] bg-white p-5 text-center dark:border-[#2e3d35] dark:bg-[#161f1b] sm:mt-8 sm:p-12">
-              <h2 className="text-lg font-extrabold">Belum ada komunitas</h2>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#748078] dark:text-[#9aa89e]">
-                Buat komunitas pertama. Akun Anda akan menjadi admin dan mendapat trial gratis 30 hari.
-              </p>
-              <Link className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#e76245] px-5 text-sm font-bold text-white shadow-[0_10px_24px_-14px_#bd4934] transition hover:bg-[#d65337] sm:w-auto" href="/communities/new">
-                Buat komunitas
+          {/* S3: Clear context separation for user's own communities */}
+          <div className={platformAdmin ? "border-t border-border pt-6" : ""}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-primary">Ruang Anda</p>
+                <h2 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Komunitas Anda</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Pilih komunitas untuk membuka menu operasional.</p>
+              </div>
+              <Link
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground transition hover:bg-muted"
+                href="/communities/new"
+              >
+                <Plus size={16} /> Buat komunitas
               </Link>
             </div>
-          )}
+
+            {error ? (
+              <p className="mt-6 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                Daftar komunitas belum dapat dimuat. Coba muat ulang halaman.
+              </p>
+            ) : communities && communities.length > 0 ? (
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-4">
+                {communities.map((community) => {
+                  const communityRoles = rolesByCommunity.get(community.id) ?? [];
+                  const trialState = getTrialState(community.status as CommunityStatus, community.trial_ends_at);
+                  return (
+                    <Link
+                      className="group flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/40 sm:p-5"
+                      href={`/communities/${community.id}`}
+                      key={community.id}
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        {community.logo_url && (
+                          <Image
+                            alt=""
+                            className="size-11 shrink-0 rounded-xl bg-muted object-contain p-1"
+                            height={44}
+                            src={community.logo_url}
+                            unoptimized
+                            width={44}
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <h3 className="break-words text-base font-extrabold tracking-tight group-hover:text-primary sm:text-lg">
+                            {community.name}
+                          </h3>
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">/komunitas/{community.slug}</p>
+                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-semibold capitalize text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                              {communityRoles.join(", ") || "Anggota"}
+                            </span>
+                            <span className="rounded-full bg-muted px-2.5 py-0.5 font-medium text-foreground">
+                              {trialState.label}
+                            </span>
+                            <span className="rounded-full bg-muted px-2.5 py-0.5 font-medium capitalize text-muted-foreground">
+                              Paket: {community.plan}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <ArrowRight className="shrink-0 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-primary" size={18} />
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="mt-6 rounded-2xl border border-dashed border-border bg-card p-6 text-center sm:p-10">
+                <h3 className="text-base font-extrabold">Belum ada komunitas</h3>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+                  Buat komunitas pertama. Akun Anda akan menjadi admin dan mendapat trial gratis 30 hari.
+                </p>
+                <Link
+                  className="mt-5 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-4 text-sm font-semibold transition hover:bg-muted"
+                  href="/communities/new"
+                >
+                  <Plus size={16} /> Buat komunitas
+                </Link>
+              </div>
+            )}
+          </div>
         </section>
       </div>
     </main>
