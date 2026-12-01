@@ -8,6 +8,7 @@ import { ArrowRight, Plus } from "lucide-react";
 import { PageLoader } from "@/components/page-loader";
 import { BrandLogo } from "@/components/brand-logo";
 import { DashboardHeaderMenu } from "@/components/dashboard-header-menu";
+import { PlanRequestControl } from "@/app/platform/communities/plan-request-control";
 import { createClient } from "@/lib/supabase/server";
 import { getTrialState, type CommunityStatus } from "@/lib/trial";
 
@@ -59,10 +60,10 @@ async function DashboardContent({
   const communityIds = [...new Set(memberships?.map((membership) => membership.community_id) ?? [])];
   const { data: communities } = communityIds.length > 0
     ? await supabase
-        .from("communities")
-        .select("id, name, slug, logo_url, status, plan, trial_ends_at")
-        .in("id", communityIds)
-        .order("name")
+      .from("communities")
+      .select("id, name, slug, logo_url, status, plan, trial_ends_at")
+      .in("id", communityIds)
+      .order("name")
     : { data: [] };
 
   if (memberships?.length === 1 && memberships[0].role === "parent" && communities?.length === 1) {
@@ -82,7 +83,7 @@ async function DashboardContent({
     { count: pendingApprovalCount },
     { count: expiringTrialCount },
   ] = platformAdmin
-    ? await Promise.all([
+      ? await Promise.all([
         supabase.from("communities").select("id", { count: "exact", head: true }),
         supabase
           .from("subscription_plan_requests")
@@ -100,9 +101,31 @@ async function DashboardContent({
           .eq("status", "trial")
           .lte("trial_ends_at", sevenDaysIso),
       ])
-    : [{ count: 0 }, { count: 0 }, { count: 0 }, { count: 0 }];
+      : [{ count: 0 }, { count: 0 }, { count: 0 }, { count: 0 }];
 
-  // Collect all roles per community (do not overwrite multi-role memberships)
+  // Fetch up to 5 pending plan requests for quick review (S5)
+  let quickRequests: Array<{ id: string; communityName: string; planName: string; createdAt: string }> = [];
+  if (platformAdmin && (pendingPlanRequestsCount ?? 0) > 0) {
+    const [{ data: reqRows }, { data: planRows }] = await Promise.all([
+      supabase
+        .from("subscription_plan_requests")
+        .select("id, community_id, requested_plan, created_at, communities(name)")
+        .eq("status", "pending")
+        .order("created_at", { ascending: true })
+        .limit(5),
+      supabase.from("subscription_plans").select("code, name"),
+    ]);
+    const planMap = new Map((planRows ?? []).map((p) => [p.code, p.name]));
+    quickRequests = (reqRows ?? []).map((r) => {
+      const comm = Array.isArray(r.communities) ? r.communities[0] : r.communities;
+      return {
+        id: r.id,
+        communityName: comm?.name ?? "Komunitas",
+        planName: planMap.get(r.requested_plan) ?? r.requested_plan,
+        createdAt: r.created_at,
+      };
+    });
+  }
   const rolesByCommunity = new Map<string, string[]>();
   for (const membership of memberships ?? []) {
     const existing = rolesByCommunity.get(membership.community_id) ?? [];
@@ -188,6 +211,31 @@ async function DashboardContent({
                 >
                   Buka Kelola Komunitas <ArrowRight size={16} />
                 </Link>
+              </div>
+            </div>
+          )}
+
+          {/* S5: Quick pending plan requests */}
+          {platformAdmin && quickRequests.length > 0 && (
+            <div className="mb-7 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-bold tracking-tight sm:text-lg">
+                  Permintaan paket menunggu ({pendingPlanRequestsCount})
+                </h2>
+                <Link className="text-xs font-semibold text-primary hover:underline" href="/platform/communities#plan-requests">
+                  Lihat semua
+                </Link>
+              </div>
+              <div className="space-y-3">
+                {quickRequests.map((req) => (
+                  <PlanRequestControl
+                    communityName={req.communityName}
+                    createdAt={req.createdAt}
+                    key={req.id}
+                    planName={req.planName}
+                    requestId={req.id}
+                  />
+                ))}
               </div>
             </div>
           )}
