@@ -1,10 +1,21 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
+import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
+
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "#203c30",
+};
 
 export const metadata: Metadata = {
   title: "Pushbike Academy Indonesia",
   description: "Tempat bagi komunitas pushbike Indonesia untuk mendampingi Rider lewat latihan dan catatan kemampuan.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Pushbike ID",
+  },
   icons: {
     icon: [
       {
@@ -42,6 +53,7 @@ export default function RootLayout({
         <Script id="theme-init" strategy="beforeInteractive">
           {themeInitScript}
         </Script>
+        <PwaRegister />
         {children}
       </body>
     </html>
