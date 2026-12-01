@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { InlineLoader } from "@/components/page-loader";
 import { createClient } from "@/lib/supabase/client";
 
 export type AssessmentIndicatorType = "score" | "checklist" | "rubric" | "measured";
@@ -505,7 +506,7 @@ function AssessmentEntry({ communityId, student, indicator, userId, isAdmin, can
         </div>
 
         {isLoadingHistory ? (
-          <p className="mt-4 text-sm text-muted-foreground">Memuat riwayat…</p>
+          <InlineLoader label="Memuat riwayat…" />
         ) : history.length > 0 ? (
           <div className="mt-4 space-y-3">
             {history.map((result) => {

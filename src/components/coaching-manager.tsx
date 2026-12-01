@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { InlineLoader } from "@/components/page-loader";
 import { createClient } from "@/lib/supabase/client";
 
 export type CoachingStudent = {
@@ -207,7 +208,7 @@ function StudentCoachingPanel({ communityId, student, exercises, userId, isAdmin
       </div>
 
       {loadError && <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{loadError}</p>}
-      {isLoading ? <p className="text-sm text-muted-foreground">Memuat catatan dan rekomendasi…</p> : <>
+      {isLoading ? <InlineLoader label="Memuat catatan dan rekomendasi…" /> : <>
         <NoteSection canWrite={canWrite} communityId={communityId} isAdmin={isAdmin} notes={notes} onSaved={refreshRecords} studentId={student.id} userId={userId} />
         <RecommendationSection canWrite={canWrite} communityId={communityId} exercises={exercises} isAdmin={isAdmin} onSaved={refreshRecords} recommendations={recommendations} student={student} userId={userId} />
       </>}

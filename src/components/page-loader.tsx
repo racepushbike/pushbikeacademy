@@ -13,3 +13,12 @@ export function PageLoader({ label = "Memuat…" }: { label?: string }) {
     </main>
   );
 }
+
+export function InlineLoader({ label = "Memuat…" }: { label?: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-4 py-8">
+      <div aria-hidden="true" className={styles.loader} />
+      <p className="text-sm text-muted-foreground">{label}</p>
+    </div>
+  );
+}
