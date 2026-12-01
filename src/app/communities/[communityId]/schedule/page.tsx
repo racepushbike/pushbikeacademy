@@ -1,4 +1,5 @@
 import { PageLoader } from "@/components/page-loader";
+import { ParentAbsenceForm } from "@/components/parent-absence-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -190,6 +191,16 @@ async function ParentScheduleContent({ params, searchParams }: PageProps) {
                     <p className="mt-4 rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">Belum ada pertemuan yang tercatat.</p>
                   )}
                 </section>
+
+                {selectedStudent.is_active && classes.length > 0 && (
+                  <ParentAbsenceForm
+                    classes={classes.filter((c) => c.is_active).map((c) => ({ id: c.id, name: c.name }))}
+                    communityId={communityId}
+                    studentId={selectedStudent.id}
+                    studentName={selectedStudent.name}
+                    today={today}
+                  />
+                )}
               </>
             )}
           </>

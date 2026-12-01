@@ -68,7 +68,7 @@ async function CommunityContent({
   const [{ data: community }, { data: memberships }] = await Promise.all([
     supabase
       .from("communities")
-      .select("id, name, slug, logo_url, status, trial_started_at, trial_ends_at")
+      .select("id, name, slug, logo_url, status, trial_started_at, trial_ends_at, settings")
       .eq("id", communityId)
       .maybeSingle(),
     supabase
@@ -254,6 +254,18 @@ async function CommunityContent({
     );
   }
 
+  const settingsObj = community.settings && typeof community.settings === "object" && !Array.isArray(community.settings)
+    ? (community.settings as Record<string, unknown>)
+    : {};
+  const rawContactPhone = typeof settingsObj.contact_phone === "string" ? settingsObj.contact_phone.trim() : "";
+  const contactDigits = rawContactPhone.replace(/\D/g, "");
+  const normalizedPhone = contactDigits
+    ? (contactDigits.startsWith("0") ? `62${contactDigits.slice(1)}` : contactDigits.startsWith("8") ? `62${contactDigits}` : contactDigits)
+    : "";
+  const adminWhatsAppUrl = normalizedPhone
+    ? `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(`Halo admin ${community.name}, saya wali Rider ingin bertanya.`)}`
+    : null;
+
   const primaryAction = isAdmin
     ? { href: `${route}/students`, label: "Kelola data Rider" }
     : isStaff
@@ -392,9 +404,21 @@ async function CommunityContent({
 
             {isParent && (
               <div className="space-y-3">
-                <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-primary" id={isStaff ? undefined : "operations-heading"}>
-                  Untuk Orang Tua
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-primary" id={isStaff ? undefined : "operations-heading"}>
+                    Untuk Orang Tua
+                  </h2>
+                  {adminWhatsAppUrl && (
+                    <a
+                      className="inline-flex min-h-9 items-center rounded-xl border border-emerald-600/30 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-200"
+                      href={adminWhatsAppUrl}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      Chat WhatsApp Admin
+                    </a>
+                  )}
+                </div>
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 sm:gap-3">
                   {parentItems.map(({ href, title, icon: Icon, iconStyle }) => (
                     <Link

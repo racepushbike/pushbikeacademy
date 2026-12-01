@@ -70,6 +70,16 @@ export type ProgressRace = {
   notes: string | null;
 };
 
+export type ProgressRaceEvent = {
+  id: string;
+  title: string;
+  eventDate: string;
+  location: string;
+  categoryInfo: string;
+  registrationUrl: string;
+  notes: string;
+};
+
 type ProgressViewProps = {
   communityId: string;
   students: ProgressStudent[];
@@ -79,6 +89,7 @@ type ProgressViewProps = {
   notes: ProgressNote[];
   recommendations: ProgressRecommendation[];
   races?: ProgressRace[];
+  raceEvents?: ProgressRaceEvent[];
   startDate: string;
   endDate: string;
   dateRangeError: boolean;
@@ -173,7 +184,7 @@ function formatDate(value: string) {
   });
 }
 
-export function ProgressView({ communityId, students, selectedStudent, levels, results, notes, recommendations, races = [], startDate, endDate, dateRangeError }: ProgressViewProps) {
+export function ProgressView({ communityId, students, selectedStudent, levels, results, notes, recommendations, races = [], raceEvents = [], startDate, endDate, dateRangeError }: ProgressViewProps) {
   const isDateFiltered = !dateRangeError && Boolean(startDate || endDate);
   const currentLevel = levels.find((level) => level.id === selectedStudent?.currentLevelId) ?? null;
   const currentLevelIndicators = currentLevel?.skills.flatMap((skill) => skill.indicators).filter((indicator) => !indicator.isArchived) ?? [];
@@ -402,6 +413,40 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
           <p className="mt-3 text-sm text-muted-foreground">Belum ada catatan lomba.</p>
         )}
       </section>
+
+      {raceEvents.length > 0 && (
+        <section aria-labelledby="upcoming-races-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <h2 className="text-xl font-semibold" id="upcoming-races-heading">Agenda Lomba Mendatang</h2>
+          <div className="mt-4 space-y-3">
+            {raceEvents.map((ev) => (
+              <article className="rounded-xl border border-border p-4" key={ev.id}>
+                <h3 className="font-semibold">{ev.title}</h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {new Date(`${ev.eventDate}T12:00:00Z`).toLocaleDateString("id-ID", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  {ev.location && ` · ${ev.location}`}
+                  {ev.categoryInfo && ` · ${ev.categoryInfo}`}
+                </p>
+                {ev.notes && <p className="mt-2 text-sm text-muted-foreground">{ev.notes}</p>}
+                {ev.registrationUrl && (
+                  <a
+                    className="mt-2 inline-block text-xs font-semibold text-primary underline"
+                    href={ev.registrationUrl}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    Buka link pendaftaran EO
+                  </a>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

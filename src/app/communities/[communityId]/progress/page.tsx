@@ -6,7 +6,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { ProgressView, type ProgressLevel, type ProgressNote, type ProgressRace, type ProgressRecommendation, type ProgressResult, type ProgressStudent } from "@/components/progress-view";
+import { ProgressView, type ProgressLevel, type ProgressNote, type ProgressRace, type ProgressRaceEvent, type ProgressRecommendation, type ProgressResult, type ProgressStudent } from "@/components/progress-view";
 
 export const metadata: Metadata = {
   title: "Progres Rider | Pushbike Academy Indonesia",
@@ -77,6 +77,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
   let notes: ProgressNote[] = [];
   let recommendations: ProgressRecommendation[] = [];
   let races: ProgressRace[] = [];
+  let raceEvents: ProgressRaceEvent[] = [];
   let loadError: unknown = studentsError;
 
   if (selectedStudent && !studentsError) {
@@ -223,12 +224,20 @@ async function ProgressContent({ params, searchParams }: PageProps) {
         } : null,
       };
     });
-    const { data: raceRows } = await supabase
-      .from("race_results")
-      .select("id, event_name, event_date, category, position, notes")
-      .eq("community_id", communityId)
-      .eq("student_id", selectedStudent.id)
-      .order("event_date", { ascending: false });
+    const [{ data: raceRows }, { data: eventRows }] = await Promise.all([
+      supabase
+        .from("race_results")
+        .select("id, event_name, event_date, category, position, notes")
+        .eq("community_id", communityId)
+        .eq("student_id", selectedStudent.id)
+        .order("event_date", { ascending: false }),
+      supabase
+        .from("race_events")
+        .select("id, title, event_date, location, category_info, registration_url, notes")
+        .eq("community_id", communityId)
+        .order("event_date", { ascending: true })
+        .limit(10),
+    ]);
 
     races = (raceRows ?? []).map((row) => ({
       id: row.id,
@@ -237,6 +246,16 @@ async function ProgressContent({ params, searchParams }: PageProps) {
       category: row.category,
       position: row.position,
       notes: row.notes,
+    }));
+
+    raceEvents = (eventRows ?? []).map((ev) => ({
+      id: ev.id,
+      title: ev.title,
+      eventDate: ev.event_date,
+      location: ev.location,
+      categoryInfo: ev.category_info,
+      registrationUrl: ev.registration_url,
+      notes: ev.notes,
     }));
 
     loadError = loadError || levelsError || skillResult.error || indicatorResult.error
@@ -275,7 +294,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
           </p>
         ) : (
           <section className="mt-8">
-            <ProgressView communityId={communityId} dateRangeError={invalidDateRange} endDate={parsedEndDate ?? ""} levels={levels} notes={notes} races={races} recommendations={recommendations} results={results} selectedStudent={selectedStudent} startDate={parsedStartDate ?? ""} students={students} />
+            <ProgressView communityId={communityId} dateRangeError={invalidDateRange} endDate={parsedEndDate ?? ""} levels={levels} notes={notes} raceEvents={raceEvents} races={races} recommendations={recommendations} results={results} selectedStudent={selectedStudent} startDate={parsedStartDate ?? ""} students={students} />
           </section>
         )}
       </div>
