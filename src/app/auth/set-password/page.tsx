@@ -1,3 +1,4 @@
+import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -14,7 +15,7 @@ export default function SetPasswordPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="community-theme flex min-h-screen items-center justify-center bg-background px-5 text-foreground"><p className="text-sm text-muted-foreground">Memuat…</p></main>}>
+    <Suspense fallback={<PageLoader label="Memuat…" />}>
       <SetPasswordContent searchParams={searchParams} />
     </Suspense>
   );

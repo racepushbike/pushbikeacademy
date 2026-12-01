@@ -1,3 +1,4 @@
+import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -21,11 +22,7 @@ export default function CommunityAnnouncementsPage({
 }) {
   return (
     <Suspense
-      fallback={
-        <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] dark:bg-[#0f1512] dark:text-[#9aa89e] sm:px-8 sm:py-8">
-          <p className="mx-auto max-w-5xl py-16 text-sm">Memuat pengumuman…</p>
-        </main>
-      }
+      fallback={<PageLoader label="Memuat pengumuman…" />}
     >
       <CommunityAnnouncementsContent params={params} />
     </Suspense>

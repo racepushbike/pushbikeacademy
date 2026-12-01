@@ -1,3 +1,4 @@
+import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -20,7 +21,7 @@ export default function DashboardPage({
   searchParams: Promise<{ stay?: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#748078] dark:bg-[#0f1512] dark:text-[#9aa89e] sm:px-8 sm:py-8"><p className="mx-auto max-w-5xl py-16 text-sm">Memuat komunitas…</p></main>}>
+    <Suspense fallback={<PageLoader label="Memuat komunitas…" />}>
       <DashboardContent searchParams={searchParams} />
     </Suspense>
   );

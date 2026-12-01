@@ -1,3 +1,4 @@
+import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -16,7 +17,7 @@ type PageProps = {
 
 export default function ProgressPage({ params, searchParams }: PageProps) {
   return (
-    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8"><p className="mx-auto max-w-5xl py-16 text-sm text-muted-foreground">Memuat progres…</p></main>}>
+    <Suspense fallback={<PageLoader label="Memuat progres…" />}>
       <ProgressContent params={params} searchParams={searchParams} />
     </Suspense>
   );

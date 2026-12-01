@@ -1,3 +1,4 @@
+import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Pengaturan komunitas | Pushbike Acad
 
 export default function CommunitySettingsPage({ params }: { params: Promise<{ communityId: string }> }) {
   return (
-    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-4 py-6 sm:px-8"><p className="mx-auto max-w-3xl py-16 text-sm text-muted-foreground">Memuat pengaturan…</p></main>}>
+    <Suspense fallback={<PageLoader label="Memuat pengaturan…" />}>
       <CommunitySettingsContent params={params} />
     </Suspense>
   );

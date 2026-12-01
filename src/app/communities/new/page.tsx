@@ -1,3 +1,4 @@
+import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function NewCommunityPage() {
   return (
-    <Suspense fallback={<main className="flex min-h-[100svh] items-center justify-center bg-[#fbfaf7] px-4 py-8 dark:bg-[#0f1512] sm:px-5 sm:py-12"><p className="text-sm text-[#748078] dark:text-[#9aa89e]">Memuat…</p></main>}>
+    <Suspense fallback={<PageLoader label="Memuat…" />}>
       <NewCommunityContent />
     </Suspense>
   );
