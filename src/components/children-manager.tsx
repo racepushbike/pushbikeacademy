@@ -86,6 +86,10 @@ export function ChildrenManager({
 
   async function handleSaveChild(e: FormEvent) {
     e.preventDefault();
+    if (emergencyPhone.trim() && emergencyPhone.replace(/\D/g, "").length < 8) {
+      setError("Nomor kontak darurat minimal berisi 8 digit angka.");
+      return;
+    }
     setSaving(true);
     setMessage(null);
     setError(null);
@@ -269,6 +273,7 @@ export function ChildrenManager({
             <input
               type="text"
               required
+              maxLength={120}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Contoh: Bima Pratama"
@@ -283,6 +288,7 @@ export function ChildrenManager({
             <input
               type="date"
               required
+              max={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())}
               value={birthDate}
               onChange={(e) => setBirthDate(e.target.value)}
               className="w-full rounded-xl border border-[#dcd8cf] bg-transparent px-3 py-2 text-sm text-[#17211e] outline-none focus:border-[#17211e] dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee] dark:focus:border-[#e76245]"
@@ -310,6 +316,7 @@ export function ChildrenManager({
             </label>
             <input
               type="text"
+              maxLength={120}
               value={emergencyName}
               onChange={(e) => setEmergencyName(e.target.value)}
               placeholder="Contoh: Ibu Sari"
@@ -323,6 +330,7 @@ export function ChildrenManager({
             </label>
             <input
               type="tel"
+              maxLength={32}
               value={emergencyPhone}
               onChange={(e) => setEmergencyPhone(e.target.value)}
               placeholder="08123456789"
@@ -336,6 +344,7 @@ export function ChildrenManager({
             </label>
             <input
               type="text"
+              maxLength={500}
               value={medicalNotes}
               onChange={(e) => setMedicalNotes(e.target.value)}
               placeholder="Opsional, misal: alergi debu, asma ringan"

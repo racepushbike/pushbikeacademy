@@ -258,6 +258,10 @@ function StudentForm({
     event.preventDefault();
     setErrorMessage("");
     setSuccessMessage("");
+    if (emergencyPhone.trim() && emergencyPhone.replace(/\D/g, "").length < 8) {
+      setErrorMessage("Nomor kontak darurat minimal berisi 8 digit angka.");
+      return;
+    }
     setIsSubmitting(true);
 
     const supabase = createClient();
