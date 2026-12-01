@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { MAX_PROOF_PDF_BYTES, prepareProofFile } from "@/lib/images/prepare-proof-file";
 
 export type CashTransactionType = "income" | "expense";
 
@@ -83,6 +84,7 @@ export function CashbookManager({
   const [amount, setAmount] = useState("");
   const [transactionDate, setTransactionDate] = useState(today);
   const [description, setDescription] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [filterType, setFilterType] = useState<"all" | CashTransactionType>("all");
   const [isSaving, setIsSaving] = useState(false);
@@ -100,12 +102,21 @@ export function CashbookManager({
     setCategory(nextType === "income" ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0]);
   }
 
+  function clearSelectedFile() {
+    setReceiptFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;
-    if (file && file.size > 5 * 1024 * 1024) {
-      setErrorMessage("Ukuran foto bukti maksimal 5 MB.");
-      event.target.value = "";
-      setReceiptFile(null);
+    if (file?.type === "application/pdf" && file.size > MAX_PROOF_PDF_BYTES) {
+      setErrorMessage("Ukuran file PDF maksimal 500 KB.");
+      clearSelectedFile();
+      return;
+    }
+    if (file && file.size > 20 * 1024 * 1024) {
+      setErrorMessage("Ukuran foto sebelum dikompres maksimal 20 MB.");
+      clearSelectedFile();
       return;
     }
     setErrorMessage("");
@@ -133,15 +144,25 @@ export function CashbookManager({
       let receiptPath: string | null = null;
 
       if (receiptFile) {
-        const ext = receiptFile.name.split(".").pop()?.toLowerCase() || "jpg";
-        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        let prepared: Awaited<ReturnType<typeof prepareProofFile>>;
+        try {
+          prepared = await prepareProofFile(receiptFile);
+        } catch (prepError) {
+          setErrorMessage(prepError instanceof Error ? prepError.message : "File bukti belum bisa diproses.");
+          return;
+        }
+
+        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${prepared.ext}`;
         const storagePath = `${communityId}/${fileName}`;
         const { error: uploadError } = await supabase.storage
           .from("cash-receipts")
-          .upload(storagePath, receiptFile, { upsert: false });
+          .upload(storagePath, prepared.file, {
+            contentType: prepared.contentType,
+            upsert: false,
+          });
 
         if (uploadError) {
-          setErrorMessage("Bukti transaksi gagal diunggah. Coba lagi tanpa lampiran atau perkecil ukuran file.");
+          setErrorMessage("Bukti transaksi gagal diunggah. Coba lagi tanpa lampiran atau pilih file lain.");
           return;
         }
         receiptPath = storagePath;
@@ -159,13 +180,16 @@ export function CashbookManager({
       });
 
       if (error) {
+        if (receiptPath) {
+          await supabase.storage.from("cash-receipts").remove([receiptPath]);
+        }
         setErrorMessage("Transaksi kas belum berhasil disimpan. Coba lagi.");
         return;
       }
 
       setAmount("");
       setDescription("");
-      setReceiptFile(null);
+      clearSelectedFile();
       setSuccessMessage("Transaksi kas berhasil dicatat.");
       router.refresh();
     } catch {
@@ -340,16 +364,38 @@ export function CashbookManager({
               />
             </label>
 
-            <label className="grid gap-2 text-sm font-medium sm:col-span-2">
-              Bukti / Struk <span className="font-normal text-muted-foreground">(opsional, maks. 5 MB)</span>
-              <input
-                accept="image/*,application/pdf"
-                className="block w-full text-sm text-muted-foreground file:mr-4 file:rounded-lg file:border-0 file:bg-muted file:px-4 file:py-2 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted/80"
-                disabled={isSaving}
-                onChange={handleFileChange}
-                type="file"
-              />
-            </label>
+            <div className="grid gap-2 text-sm font-medium sm:col-span-2">
+              <label className="grid gap-2" htmlFor="cash-receipt-input">
+                <span>
+                  Bukti / Struk{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (opsional — foto otomatis dikompres maks. 300 KB, PDF maks. 500 KB)
+                  </span>
+                </span>
+                <input
+                  accept="image/png,image/jpeg,image/webp,application/pdf"
+                  className="block w-full text-sm text-muted-foreground file:mr-4 file:rounded-lg file:border-0 file:bg-muted file:px-4 file:py-2 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted/80"
+                  disabled={isSaving}
+                  id="cash-receipt-input"
+                  onChange={handleFileChange}
+                  ref={fileInputRef}
+                  type="file"
+                />
+              </label>
+              {receiptFile && (
+                <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                  <span>Dipilih: {receiptFile.name}</span>
+                  <button
+                    className="font-medium text-destructive underline hover:opacity-80"
+                    disabled={isSaving}
+                    onClick={clearSelectedFile}
+                    type="button"
+                  >
+                    Batal pilih file
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           <button

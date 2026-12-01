@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { prepareProofFile } from "@/lib/images/prepare-proof-file";
 
 export type ChildWithHealth = {
   id: string;
@@ -160,13 +161,24 @@ export function ChildrenManager({
     setError(null);
     setMessage(null);
 
+    let prepared: Awaited<ReturnType<typeof prepareProofFile>>;
+    try {
+      prepared = await prepareProofFile(file);
+    } catch (prepErr) {
+      setError(prepErr instanceof Error ? prepErr.message : "File bukti belum bisa diproses.");
+      setBusyRegId(null);
+      return;
+    }
+
     const supabase = createClient();
-    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const path = `${userId}/${reg.id}-${crypto.randomUUID()}.${ext}`;
+    const path = `${reg.community_id}/${reg.id}/${crypto.randomUUID()}.${prepared.ext}`;
 
     const { error: uploadErr } = await supabase.storage
       .from("payment-proofs")
-      .upload(path, file, { upsert: true });
+      .upload(path, prepared.file, {
+        contentType: prepared.contentType,
+        upsert: false,
+      });
 
     if (uploadErr) {
       setError(uploadErr.message);
@@ -180,9 +192,14 @@ export function ChildrenManager({
     });
 
     if (rpcErr) {
+      await supabase.storage.from("payment-proofs").remove([path]);
       setError(rpcErr.message);
       setBusyRegId(null);
       return;
+    }
+
+    if (reg.payment_proof_path && reg.payment_proof_path !== path) {
+      await supabase.storage.from("payment-proofs").remove([reg.payment_proof_path]);
     }
 
     setMessage("Bukti pembayaran berhasil diunggah.");
@@ -190,20 +207,24 @@ export function ChildrenManager({
     router.refresh();
   }
 
-  async function handleCancelRegistration(registrationId: string) {
-    setBusyRegId(registrationId);
+  async function handleCancelRegistration(reg: ParentRegistrationItem) {
+    setBusyRegId(reg.id);
     setError(null);
     setMessage(null);
 
     const supabase = createClient();
     const { error: rpcErr } = await supabase.rpc("cancel_registration", {
-      p_registration_id: registrationId,
+      p_registration_id: reg.id,
     });
 
     if (rpcErr) {
       setError(rpcErr.message);
       setBusyRegId(null);
       return;
+    }
+
+    if (reg.payment_proof_path) {
+      await supabase.storage.from("payment-proofs").remove([reg.payment_proof_path]);
     }
 
     setMessage("Pendaftaran dibatalkan.");
@@ -436,11 +457,12 @@ export function ChildrenManager({
                           {busyRegId === reg.id ? "Mengunggah..." : "Unggah Bukti Bayar"}
                           <input
                             type="file"
-                            accept="image/*,application/pdf"
+                            accept="image/png,image/jpeg,image/webp,application/pdf"
                             className="hidden"
                             disabled={busyRegId === reg.id}
                             onChange={(e) => {
                               const file = e.target.files?.[0];
+                              e.target.value = "";
                               if (file) handleUploadProof(reg, file);
                             }}
                           />
@@ -450,7 +472,7 @@ export function ChildrenManager({
                         <button
                           type="button"
                           disabled={busyRegId === reg.id}
-                          onClick={() => handleCancelRegistration(reg.id)}
+                          onClick={() => handleCancelRegistration(reg)}
                           className="rounded-xl border border-[#dcd8cf] px-3 py-1.5 text-xs font-medium text-[#4a5550] hover:bg-[#f4f2ec] disabled:opacity-50 dark:border-[#2e3d35] dark:text-[#c7d4cb] dark:hover:bg-[#1e2a23]"
                         >
                           Batalkan
