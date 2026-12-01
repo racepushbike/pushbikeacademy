@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -10,6 +11,11 @@ export type AttendanceStudent = {
   id: string;
   name: string;
   is_active: boolean;
+  plateNumber?: string | null;
+  photoUrl?: string | null;
+  emergencyContactName?: string | null;
+  emergencyContactPhone?: string | null;
+  medicalNotes?: string | null;
 };
 
 export type AttendanceRecord = {
@@ -147,13 +153,55 @@ export function AttendanceManager({
       {students.length > 0 ? (
         <div className="space-y-3">
           {students.map((student) => (
-            <label className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between" key={student.id}>
-              <span className="font-medium">
-                {student.name}
-                {!student.is_active && <span className="ml-2 text-xs font-normal text-muted-foreground">Nonaktif</span>}
-              </span>
+            <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between" key={student.id}>
+              <div className="flex min-w-0 items-start gap-3">
+                {student.photoUrl ? (
+                  <Image
+                    alt={student.name}
+                    className="size-11 shrink-0 rounded-xl object-cover"
+                    height={44}
+                    src={student.photoUrl}
+                    unoptimized
+                    width={44}
+                  />
+                ) : (
+                  <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted text-sm font-semibold text-muted-foreground">
+                    {student.name.slice(0, 1).toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{student.name}</span>
+                    {student.plateNumber && (
+                      <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                        #{student.plateNumber}
+                      </span>
+                    )}
+                    {!student.is_active && <span className="text-xs text-muted-foreground">Nonaktif</span>}
+                  </div>
+                  {student.medicalNotes && (
+                    <p className="rounded-lg bg-amber-50 px-2.5 py-1 text-xs text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+                      Medis: {student.medicalNotes}
+                    </p>
+                  )}
+                  {(student.emergencyContactName || student.emergencyContactPhone) && (
+                    <p className="text-xs text-muted-foreground">
+                      Darurat: {student.emergencyContactName ?? "Wali"}
+                      {student.emergencyContactPhone && (
+                        <>
+                          {" · "}
+                          <a className="font-medium text-primary underline" href={`tel:${student.emergencyContactPhone}`}>
+                            {student.emergencyContactPhone}
+                          </a>
+                        </>
+                      )}
+                    </p>
+                  )}
+                </div>
+              </div>
               <select
-                className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm sm:max-w-xs"
+                aria-label={`Status kehadiran ${student.name}`}
+                className="h-11 w-full shrink-0 rounded-xl border border-input bg-background px-3 text-sm sm:max-w-xs"
                 disabled={!canWrite || isSaving}
                 onChange={(event) => setStatuses((current) => ({
                   ...current,
@@ -166,7 +214,7 @@ export function AttendanceManager({
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
               </select>
-            </label>
+            </div>
           ))}
         </div>
       ) : (

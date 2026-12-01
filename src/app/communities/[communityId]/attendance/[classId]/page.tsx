@@ -75,13 +75,35 @@ async function ClassAttendanceContent({ params, searchParams }: PageProps) {
   const { data: studentRows, error: studentsError } = studentIds.size > 0
     ? await supabase
       .from("students")
-      .select("id, name, is_active")
+      .select("id, name, is_active, plate_number, photo_path, emergency_contact_name, emergency_contact_phone, medical_notes")
       .eq("community_id", communityId)
       .in("id", [...studentIds])
       .order("name")
     : { data: [], error: null };
 
-  const students: AttendanceStudent[] = studentRows ?? [];
+  const photoPaths = (studentRows ?? [])
+    .map((s) => s.photo_path)
+    .filter((p): p is string => Boolean(p));
+  const photoUrlByPath = new Map<string, string>();
+  if (photoPaths.length > 0) {
+    const { data: signedUrls } = await supabase.storage
+      .from("student-photos")
+      .createSignedUrls(photoPaths, 60 * 60);
+    for (const entry of signedUrls ?? []) {
+      if (entry.path && entry.signedUrl) photoUrlByPath.set(entry.path, entry.signedUrl);
+    }
+  }
+
+  const students: AttendanceStudent[] = (studentRows ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    is_active: row.is_active,
+    plateNumber: row.plate_number ?? null,
+    photoUrl: row.photo_path ? (photoUrlByPath.get(row.photo_path) ?? null) : null,
+    emergencyContactName: row.emergency_contact_name ?? null,
+    emergencyContactPhone: row.emergency_contact_phone ?? null,
+    medicalNotes: row.medical_notes ?? null,
+  }));
   const studentErrors = enrollmentError || studentsError || sessionError;
   const attendance: AttendanceRecord[] = (attendanceRows ?? []).map((row) => ({
     studentId: row.student_id,

@@ -9,6 +9,12 @@ export type AssessmentDirection = "higher_better" | "lower_better";
 export type AssessmentStudent = {
   id: string;
   name: string;
+  currentLevelId?: string | null;
+};
+
+export type AssessmentLevelOption = {
+  id: string;
+  name: string;
 };
 
 export type AssessmentClass = {
@@ -33,6 +39,7 @@ type AssessmentManagerProps = {
   communityId: string;
   classes: AssessmentClass[];
   indicators: AssessmentIndicator[];
+  levels?: AssessmentLevelOption[];
   userId: string;
   isAdmin: boolean;
   canWrite: boolean;
@@ -101,6 +108,7 @@ export function AssessmentManager({
   communityId,
   classes,
   indicators,
+  levels = [],
   userId,
   isAdmin,
   canWrite,
@@ -181,6 +189,16 @@ export function AssessmentManager({
             {selectedClass && selectedClass.students.length === 0 && <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Belum ada Rider aktif yang terdaftar di kelas ini.</p>}
             {indicators.length === 0 && <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Belum ada indikator kurikulum. Admin perlu menambahkannya di halaman Kurikulum.</p>}
           </section>
+
+          {selectedStudent && levels.length > 0 && (
+            <StudentLevelUpdater
+              canWrite={canWrite}
+              communityId={communityId}
+              key={selectedStudent.id}
+              levels={levels}
+              student={selectedStudent}
+            />
+          )}
 
           {selectedStudent && selectedIndicator && (
             <AssessmentEntry
@@ -524,6 +542,75 @@ function indicatorTypeLabel(type: AssessmentIndicatorType) {
     case "rubric": return "Rubrik bertahap";
     case "measured": return "Angka terukur";
   }
+}
+
+function StudentLevelUpdater({
+  communityId,
+  student,
+  levels,
+  canWrite,
+}: {
+  communityId: string;
+  student: AssessmentStudent;
+  levels: AssessmentLevelOption[];
+  canWrite: boolean;
+}) {
+  const [levelId, setLevelId] = useState(student.currentLevelId ?? "");
+  const [isSaving, setIsSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function saveLevel(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage("");
+    setError("");
+    setIsSaving(true);
+    try {
+      const { error: updateError } = await createClient()
+        .from("students")
+        .update({ current_level_id: levelId || null })
+        .eq("community_id", communityId)
+        .eq("id", student.id);
+
+      if (updateError) {
+        setError("Level Rider belum berhasil diperbarui.");
+        return;
+      }
+      setMessage("Level Rider berhasil diperbarui.");
+    } catch {
+      setError("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <form className="rounded-2xl border border-border bg-card p-4 sm:p-5" onSubmit={saveLevel}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <label className="grid flex-1 gap-1.5 text-sm font-medium">
+          <span>Level Rider: {student.name}</span>
+          <select
+            className={inputClassName}
+            disabled={!canWrite || isSaving}
+            onChange={(e) => setLevelId(e.target.value)}
+            value={levelId}
+          >
+            <option value="">Belum ditentukan</option>
+            {levels.map((level) => (
+              <option key={level.id} value={level.id}>{level.name}</option>
+            ))}
+          </select>
+        </label>
+        {canWrite && (
+          <button className={`${buttonClassName} w-full sm:w-auto`} disabled={isSaving} type="submit">
+            {isSaving ? "Menyimpan…" : "Simpan level"}
+          </button>
+        )}
+      </div>
+      {error && <p aria-live="polite" className="mt-3 rounded-xl bg-destructive/10 px-4 py-2.5 text-sm text-destructive">{error}</p>}
+      {message && <p aria-live="polite" className="mt-3 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{message}</p>}
+    </form>
+  );
 }
 
 type BulkAssessmentFormProps = {

@@ -87,13 +87,13 @@ async function CommunityContent({
       { href: `${route}/classes`, title: "Kelas", description: "Atur jadwal, coach, dan daftar Rider.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
       { href: `${route}/registrations`, title: "Pendaftaran", description: "Verifikasi pendaftaran reguler dan Free Trial.", icon: ClipboardCheck, iconStyle: "bg-[#fff4e5] text-[#9a5b13] dark:bg-[#332717] dark:text-[#f4b860]" },
       { href: `${route}/coaches`, title: "Rekap Coach", description: "Lihat jumlah sesi mengajar dan coach pengganti.", icon: UsersRound, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
-      { href: `${route}/curriculum`, title: "Kurikulum", description: "Susun level, skill, dan indikator komunitas.", icon: BookOpenCheck, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
       { href: `${route}/members`, title: "Anggota", description: "Lihat coach dan wali, cabut akses, atau kirim tautan baru.", icon: UsersRound, iconStyle: "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" },
     );
   }
 
   if (isStaff) {
     operationLinks.push(
+      { href: `${route}/curriculum`, title: "Kurikulum", description: "Susun level, skill, dan indikator komunitas.", icon: BookOpenCheck, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
       { href: `${route}/attendance`, title: "Absensi", description: "Catat kehadiran per kelas dan pertemuan.", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
       { href: `${route}/assessments`, title: "Penilaian", description: "Catat dan koreksi hasil kemampuan Rider.", icon: ClipboardCheck, iconStyle: "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" },
       { href: `${route}/coaching`, title: "Catatan dan latihan", description: "Bagikan catatan serta saran latihan Rider.", icon: NotebookPen, iconStyle: "bg-[#faedf0] text-[#bf6376] dark:bg-[#331d22] dark:text-[#e88a9d]" },

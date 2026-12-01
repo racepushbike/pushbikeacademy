@@ -37,7 +37,7 @@ async function AssessmentsContent({
       .order("name"),
     supabase
       .from("students")
-      .select("id, name")
+      .select("id, name, current_level_id")
       .eq("community_id", communityId)
       .eq("is_active", true)
       .order("name"),
@@ -98,9 +98,18 @@ async function AssessmentsContent({
     classes.unshift({
       id: "all",
       name: "Semua Rider",
-      students: (studentsResult.data ?? []).map(({ id, name }) => ({ id, name })),
+      students: (studentsResult.data ?? []).map(({ id, name, current_level_id }) => ({
+        id,
+        name,
+        currentLevelId: current_level_id ?? null,
+      })),
     });
   }
+
+  const levels = (levelsResult.data ?? []).map((level) => ({
+    id: level.id,
+    name: level.name,
+  }));
 
   const levelNameById = new Map((levelsResult.data ?? []).map((level) => [level.id, level.name]));
   const skillById = new Map((skillResult.data ?? []).map((skill) => [skill.id, skill]));
@@ -167,6 +176,7 @@ async function AssessmentsContent({
               communityId={communityId}
               indicators={indicators}
               isAdmin={roles.includes("admin")}
+              levels={levels}
               userId={userId}
             />
           </section>

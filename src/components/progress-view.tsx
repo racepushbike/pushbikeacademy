@@ -61,6 +61,15 @@ export type ProgressRecommendation = {
   } | null;
 };
 
+export type ProgressRace = {
+  id: string;
+  eventName: string;
+  eventDate: string;
+  category: string | null;
+  position: string | null;
+  notes: string | null;
+};
+
 type ProgressViewProps = {
   communityId: string;
   students: ProgressStudent[];
@@ -69,6 +78,7 @@ type ProgressViewProps = {
   results: ProgressResult[];
   notes: ProgressNote[];
   recommendations: ProgressRecommendation[];
+  races?: ProgressRace[];
   startDate: string;
   endDate: string;
   dateRangeError: boolean;
@@ -163,7 +173,7 @@ function formatDate(value: string) {
   });
 }
 
-export function ProgressView({ communityId, students, selectedStudent, levels, results, notes, recommendations, startDate, endDate, dateRangeError }: ProgressViewProps) {
+export function ProgressView({ communityId, students, selectedStudent, levels, results, notes, recommendations, races = [], startDate, endDate, dateRangeError }: ProgressViewProps) {
   const isDateFiltered = !dateRangeError && Boolean(startDate || endDate);
   const currentLevel = levels.find((level) => level.id === selectedStudent?.currentLevelId) ?? null;
   const currentLevelIndicators = currentLevel?.skills.flatMap((skill) => skill.indicators).filter((indicator) => !indicator.isArchived) ?? [];
@@ -357,6 +367,40 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
         <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
           Latihan sebaiknya didampingi orang tua dan disesuaikan dengan kondisi anak.
         </p>
+      </section>
+
+      <section aria-labelledby="races-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <h2 className="text-xl font-semibold" id="races-heading">Riwayat Lomba &amp; Podium</h2>
+        {races.length > 0 ? (
+          <div className="mt-4 space-y-3">
+            {races.map((race) => (
+              <article className="rounded-xl border border-border p-4" key={race.id}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-semibold">{race.eventName}</h3>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {new Date(`${race.eventDate}T12:00:00Z`).toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                        timeZone: "UTC",
+                      })}
+                      {race.category && ` · ${race.category}`}
+                    </p>
+                  </div>
+                  {race.position && (
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+                      {race.position}
+                    </span>
+                  )}
+                </div>
+                {race.notes && <p className="mt-2 text-sm text-muted-foreground">{race.notes}</p>}
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-muted-foreground">Belum ada catatan lomba.</p>
+        )}
       </section>
     </div>
   );

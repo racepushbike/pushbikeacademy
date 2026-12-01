@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CurriculumManager } from "@/components/curriculum-manager";
-import { requireCommunityAdmin } from "@/lib/communities/admin";
+import { requireCommunityStaff } from "@/lib/communities/staff";
 import { loadCurriculumTree } from "@/lib/curriculum";
 
 export const metadata: Metadata = {
@@ -28,7 +28,7 @@ async function CurriculumContent({
   params: Promise<{ communityId: string }>;
 }) {
   const { communityId } = await params;
-  const { supabase, community, canWrite } = await requireCommunityAdmin(communityId);
+  const { supabase, community, canWrite } = await requireCommunityStaff(communityId);
   const curriculumResult = await supabase
     .from("curricula")
     .select("id, name")

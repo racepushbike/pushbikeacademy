@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { ProgressView, type ProgressLevel, type ProgressNote, type ProgressRecommendation, type ProgressResult, type ProgressStudent } from "@/components/progress-view";
+import { ProgressView, type ProgressLevel, type ProgressNote, type ProgressRace, type ProgressRecommendation, type ProgressResult, type ProgressStudent } from "@/components/progress-view";
 import { requireCommunityParent } from "@/lib/communities/parent";
 
 export const metadata: Metadata = {
@@ -53,6 +53,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
   let results: ProgressResult[] = [];
   let notes: ProgressNote[] = [];
   let recommendations: ProgressRecommendation[] = [];
+  let races: ProgressRace[] = [];
   let loadError: unknown = studentsError;
 
   if (selectedStudent && !studentsError) {
@@ -199,6 +200,22 @@ async function ProgressContent({ params, searchParams }: PageProps) {
         } : null,
       };
     });
+    const { data: raceRows } = await supabase
+      .from("race_results")
+      .select("id, event_name, event_date, category, position, notes")
+      .eq("community_id", communityId)
+      .eq("student_id", selectedStudent.id)
+      .order("event_date", { ascending: false });
+
+    races = (raceRows ?? []).map((row) => ({
+      id: row.id,
+      eventName: row.event_name,
+      eventDate: row.event_date,
+      category: row.category,
+      position: row.position,
+      notes: row.notes,
+    }));
+
     loadError = loadError || levelsError || skillResult.error || indicatorResult.error
       || notesResult.error || recommendationsResult.error || exercisesResult.error;
   }
@@ -235,7 +252,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
           </p>
         ) : (
           <section className="mt-8">
-            <ProgressView communityId={communityId} dateRangeError={invalidDateRange} endDate={parsedEndDate ?? ""} levels={levels} notes={notes} recommendations={recommendations} results={results} selectedStudent={selectedStudent} startDate={parsedStartDate ?? ""} students={students} />
+            <ProgressView communityId={communityId} dateRangeError={invalidDateRange} endDate={parsedEndDate ?? ""} levels={levels} notes={notes} races={races} recommendations={recommendations} results={results} selectedStudent={selectedStudent} startDate={parsedStartDate ?? ""} students={students} />
           </section>
         )}
       </div>
