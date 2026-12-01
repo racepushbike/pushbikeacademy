@@ -144,7 +144,20 @@ export function CommunityControl({
         </form>
       ) : (
         <>
-          <form action={formAction} className="mt-5 grid gap-3 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-4">
+          <form
+            action={formAction}
+            className="mt-5 grid gap-3 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-4"
+            onSubmit={(event) => {
+              const formData = new FormData(event.currentTarget);
+              const nextStatus = String(formData.get("status") ?? "");
+              if ((nextStatus === "suspended" || nextStatus === "expired") && nextStatus !== community.status) {
+                const label = nextStatus === "suspended" ? "Ditangguhkan (akses diblokir)" : "Baca saja";
+                if (!window.confirm(`Ubah status ${community.name} menjadi "${label}"?`)) {
+                  event.preventDefault();
+                }
+              }
+            }}
+          >
             <input name="communityId" type="hidden" value={community.id} />
             <input name="operation" type="hidden" value="save" />
             <label className="space-y-1.5 text-sm font-medium">
