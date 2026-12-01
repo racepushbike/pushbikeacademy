@@ -3,8 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
+import { createClient } from "@/lib/supabase/server";
 import { ProgressView, type ProgressLevel, type ProgressNote, type ProgressRace, type ProgressRecommendation, type ProgressResult, type ProgressStudent } from "@/components/progress-view";
-import { requireCommunityParent } from "@/lib/communities/parent";
 
 export const metadata: Metadata = {
   title: "Progres Rider | Pushbike Academy Indonesia",
@@ -24,6 +26,7 @@ export default function ProgressPage({ params, searchParams }: PageProps) {
 }
 
 async function ProgressContent({ params, searchParams }: PageProps) {
+  await connection();
   const [{ communityId }, query] = await Promise.all([params, searchParams]);
   const parsedStartDate = isDateOnly(query.startDate) ? query.startDate : null;
   const parsedEndDate = isDateOnly(query.endDate) ? query.endDate : null;
@@ -34,13 +37,32 @@ async function ProgressContent({ params, searchParams }: PageProps) {
   );
   const startDate = invalidDateRange ? null : parsedStartDate;
   const endDate = invalidDateRange ? null : parsedEndDate;
-  const { supabase, community, userId } = await requireCommunityParent(communityId);
-  const { data: studentRows, error: studentsError } = await supabase
+
+  const supabase = await createClient();
+  const { data: authData } = await supabase.auth.getClaims();
+  const userId = authData?.claims.sub;
+  if (!userId) redirect("/login");
+
+  const [{ data: community }, { data: memberships }] = await Promise.all([
+    supabase.from("communities").select("id, name").eq("id", communityId).maybeSingle(),
+    supabase
+      .from("memberships")
+      .select("role")
+      .eq("community_id", communityId)
+      .eq("user_id", userId),
+  ]);
+
+  if (!community || !memberships?.length) notFound();
+  const isStaff = memberships.some((m) => m.role === "admin" || m.role === "coach");
+
+  const studentQuery = supabase
     .from("students")
     .select("id, name, is_active, current_level_id")
     .eq("community_id", communityId)
-    .eq("parent_user_id", userId)
     .order("name");
+  const { data: studentRows, error: studentsError } = isStaff
+    ? await studentQuery.eq("is_active", true)
+    : await studentQuery.eq("parent_user_id", userId);
 
   const students: ProgressStudent[] = (studentRows ?? []).map((student) => ({
     id: student.id,

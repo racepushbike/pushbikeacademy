@@ -62,18 +62,19 @@ async function CoachesSummaryContent({
   const userId = authData?.claims.sub;
   if (!userId) redirect("/login");
 
-  const [{ data: community }, { data: membership }] = await Promise.all([
+  const [{ data: community }, { data: memberships }] = await Promise.all([
     supabase.from("communities").select("id, name").eq("id", communityId).maybeSingle(),
     supabase
       .from("memberships")
       .select("role")
       .eq("community_id", communityId)
       .eq("user_id", userId)
-      .eq("role", "admin")
-      .maybeSingle(),
+      .in("role", ["admin", "coach"]),
   ]);
 
-  if (!community || !membership) notFound();
+  const isAdmin = memberships?.some((m) => m.role === "admin") ?? false;
+  const isCoach = memberships?.some((m) => m.role === "coach") ?? false;
+  if (!community || (!isAdmin && !isCoach)) notFound();
 
   const [{ data: coachMembers }, { data: classes }, { data: sessions }] = await Promise.all([
     supabase
@@ -121,6 +122,17 @@ async function CoachesSummaryContent({
     }
   }
 
+  const visibleCoaches = isAdmin
+    ? (coachMembers ?? [])
+    : (coachMembers ?? []).filter((m) => m.user_id === userId);
+
+  const visibleSessions = isAdmin
+    ? (sessions ?? [])
+    : (sessions ?? []).filter((s) => {
+        const defaultCoach = classCoachMap.get(s.class_id) ?? null;
+        return (s.actual_coach_user_id ?? defaultCoach) === userId;
+      });
+
   return (
     <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] dark:bg-[#0f1512] dark:text-[#edf2ee] sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl space-y-6">
@@ -133,10 +145,12 @@ async function CoachesSummaryContent({
               ← Kembali ke {community.name}
             </Link>
             <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">
-              Rekap Mengajar Coach
+              {isAdmin ? "Rekap Mengajar Coach" : "Rekap Mengajar Saya"}
             </h1>
             <p className="text-sm text-[#748078] dark:text-[#9aa89e]">
-              Jumlah pertemuan yang diampu masing-masing coach, termasuk sesi sebagai coach pengganti.
+              {isAdmin
+                ? "Jumlah pertemuan yang diampu masing-masing coach, termasuk sesi sebagai coach pengganti."
+                : "Jumlah pertemuan yang Anda ampu pada bulan terpilih, termasuk sesi sebagai coach pengganti."}
             </p>
           </div>
           <ThemeToggle />
@@ -164,20 +178,31 @@ async function CoachesSummaryContent({
         <p className="text-sm font-semibold text-[#17211e] dark:text-[#edf2ee]">
           Rekap bulan <span className="text-[#356389] dark:text-[#7db3dd]">{monthLabel}</span>
           {" · "}
-          <span className="font-normal text-[#748078] dark:text-[#9aa89e]">{sessions?.length ?? 0} sesi tercatat</span>
+          <span className="font-normal text-[#748078] dark:text-[#9aa89e]">{visibleSessions.length} sesi tercatat</span>
         </p>
 
-        {!coachMembers || coachMembers.length === 0 ? (
+        {visibleCoaches.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078] dark:border-[#2e3d35] dark:bg-[#161f1b] dark:text-[#9aa89e]">
             Belum ada coach terdaftar di komunitas ini.
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
-            {coachMembers.map((m) => {
+            {visibleCoaches.map((m) => {
               const prof = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
               const total = sessionCountByCoach.get(m.user_id) ?? 0;
               const subs = substituteCountByCoach.get(m.user_id) ?? 0;
-              return (
+              const visibleCoaches = isAdmin
+    ? (coachMembers ?? [])
+    : (coachMembers ?? []).filter((m) => m.user_id === userId);
+
+  const visibleSessions = isAdmin
+    ? (sessions ?? [])
+    : (sessions ?? []).filter((s) => {
+        const defaultCoach = classCoachMap.get(s.class_id) ?? null;
+        return (s.actual_coach_user_id ?? defaultCoach) === userId;
+      });
+
+  return (
                 <div
                   key={m.user_id}
                   className="rounded-2xl border border-[#e5e2db] bg-white p-4 dark:border-[#28352e] dark:bg-[#161f1b]"
@@ -214,13 +239,13 @@ async function CoachesSummaryContent({
           <h2 className="text-sm font-semibold text-[#17211e] dark:text-[#edf2ee]">
             Riwayat Sesi – {monthLabel}
           </h2>
-          {(sessions ?? []).length === 0 ? (
+          {visibleSessions.length === 0 ? (
             <p className="rounded-xl border border-dashed border-[#dcd8cf] bg-white px-4 py-6 text-center text-sm text-[#748078] dark:border-[#2e3d35] dark:bg-[#161f1b] dark:text-[#9aa89e]">
               Belum ada sesi tercatat pada bulan ini.
             </p>
           ) : (
             <div className="space-y-2">
-              {(sessions ?? []).map((s) => (
+              {visibleSessions.map((s) => (
                 <div
                   key={s.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5e2db] bg-white px-4 py-2.5 text-xs dark:border-[#28352e] dark:bg-[#161f1b]"

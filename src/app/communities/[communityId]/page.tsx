@@ -166,11 +166,30 @@ async function CommunityContent({
       { href: `${route}/assessments`, title: "Penilaian", icon: ClipboardCheck, iconStyle: "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" },
       { href: `${route}/coaching`, title: "Catatan dan latihan", icon: NotebookPen, iconStyle: "bg-[#faedf0] text-[#bf6376] dark:bg-[#331d22] dark:text-[#e88a9d]" },
       { href: `${route}/curriculum`, title: "Kurikulum", icon: BookOpenCheck, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
+      { href: `${route}/progress`, title: "Progres Rider", icon: Heart, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
       { href: `${route}/races`, title: "Riwayat Lomba", icon: Trophy, iconStyle: "bg-[#fff4e5] text-[#9a5b13] dark:bg-[#332717] dark:text-[#f4b860]" },
       { href: `${route}/inventory`, title: "Inventaris", icon: Package, iconStyle: "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" },
     ];
+    if (!isAdmin) {
+      staffGroups.push({
+        label: "Pribadi",
+        items: [
+          { href: `${route}/coaches`, title: "Rekap Mengajar Saya", icon: UsersRound, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
+        ],
+      });
+    }
+
     if (isAdmin) {
       latihanItems.unshift({ href: `${route}/classes`, title: "Kelas", icon: CalendarDays, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" });
+    }
+
+    if (!isAdmin) {
+      staffGroups.push({
+        label: "Pribadi",
+        items: [
+          { href: `${route}/coaches`, title: "Rekap Mengajar Saya", icon: UsersRound, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
+        ],
+      });
     }
 
     if (isAdmin) {
@@ -192,6 +211,15 @@ async function CommunityContent({
         { href: `${route}/announcements`, title: "Pengumuman", icon: Megaphone, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
       ],
     });
+
+    if (!isAdmin) {
+      staffGroups.push({
+        label: "Pribadi",
+        items: [
+          { href: `${route}/coaches`, title: "Rekap Mengajar Saya", icon: UsersRound, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
+        ],
+      });
+    }
 
     if (isAdmin) {
       const pendingProofBadge = (pendingProofInvoicesCount ?? 0) > 0 ? (pendingProofInvoicesCount ?? 0) : undefined;

@@ -53,7 +53,7 @@ async function ClassAttendanceContent({ params, searchParams }: PageProps) {
       .eq("class_id", classId),
     supabase
       .from("sessions")
-      .select("id")
+      .select("id, session_notes")
       .eq("community_id", communityId)
       .eq("class_id", classId)
       .eq("session_date", selectedDate)
@@ -154,6 +154,7 @@ async function ClassAttendanceContent({ params, searchParams }: PageProps) {
             communityId={communityId}
             date={selectedDate}
             key={`${classId}:${selectedDate}:${session?.id ?? "new"}`}
+            initialSessionNotes={session?.session_notes ?? ""}
             sessionId={session?.id ?? null}
             students={students}
           />

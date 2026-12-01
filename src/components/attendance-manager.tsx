@@ -28,6 +28,7 @@ type AttendanceManagerProps = {
   classId: string;
   date: string;
   sessionId: string | null;
+  initialSessionNotes?: string;
   students: AttendanceStudent[];
   attendance: AttendanceRecord[];
   canWrite: boolean;
@@ -45,6 +46,7 @@ export function AttendanceManager({
   classId,
   date,
   sessionId,
+  initialSessionNotes = "",
   students,
   attendance,
   canWrite,
@@ -57,6 +59,7 @@ export function AttendanceManager({
   const [statuses, setStatuses] = useState<Record<string, AttendanceStatus | "">>(() =>
     Object.fromEntries(attendance.map((record) => [record.studentId, record.status])),
   );
+  const [sessionNotes, setSessionNotes] = useState(initialSessionNotes);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
@@ -72,7 +75,7 @@ export function AttendanceManager({
       const { data: session, error: sessionError } = await supabase
         .from("sessions")
         .upsert(
-          { community_id: communityId, class_id: classId, session_date: date },
+          { community_id: communityId, class_id: classId, session_date: date, session_notes: sessionNotes.trim() },
           { onConflict: "class_id,session_date" },
         )
         .select("id")
@@ -142,12 +145,26 @@ export function AttendanceManager({
         </div>
         <button
           className="h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={!canWrite || isSaving || students.length === 0 || (!sessionId && markedCount === 0)}
+          disabled={!canWrite || isSaving || students.length === 0 || (!sessionId && markedCount === 0 && !sessionNotes.trim())}
           onClick={saveAttendance}
           type="button"
         >
           {isSaving ? "Menyimpan…" : "Simpan absensi"}
         </button>
+      </div>
+
+      <div className="mb-5 rounded-2xl border border-border bg-card p-4">
+        <label className="grid gap-1.5 text-sm font-medium">
+          Materi / Catatan Latihan Hari Ini <span className="font-normal text-muted-foreground">(opsional)</span>
+          <textarea
+            className="min-h-20 rounded-xl border border-input bg-background p-3 text-sm"
+            disabled={!canWrite || isSaving}
+            maxLength={500}
+            onChange={(e) => setSessionNotes(e.target.value)}
+            placeholder="Misal: Fokus balance glide & tikungan U-turn, 2 anak baru trial"
+            value={sessionNotes}
+          />
+        </label>
       </div>
 
       {students.length > 0 ? (
