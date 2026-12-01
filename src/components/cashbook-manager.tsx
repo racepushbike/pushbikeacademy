@@ -1,0 +1,476 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+export type CashTransactionType = "income" | "expense";
+
+export type CashTransactionRecord = {
+  id: string;
+  type: CashTransactionType;
+  category: string;
+  amount: number;
+  transactionDate: string;
+  description: string;
+  receiptPath: string | null;
+  receiptUrl: string | null;
+  invoiceId: string | null;
+};
+
+type CashbookManagerProps = {
+  communityId: string;
+  communityName: string;
+  transactions: CashTransactionRecord[];
+  selectedMonth: string;
+  monthLabel: string;
+  totalBalance: number;
+  monthIncome: number;
+  monthExpense: number;
+  canWrite: boolean;
+  today: string;
+  userId: string;
+};
+
+const INCOME_CATEGORIES = [
+  "Iuran / Pendaftaran",
+  "Sponsor / Donasi",
+  "Penjualan Merchandise",
+  "Pemasukan Lainnya",
+];
+
+const EXPENSE_CATEGORIES = [
+  "Honor Coach",
+  "Sewa Lapangan / Track",
+  "Perlengkapan & Alat",
+  "Event / Lomba",
+  "Operasional Lainnya",
+];
+
+function formatCurrency(amount: number) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+function formatDate(date: string) {
+  return new Date(`${date}T00:00:00.000Z`).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export function CashbookManager({
+  communityId,
+  communityName,
+  transactions,
+  selectedMonth,
+  monthLabel,
+  totalBalance,
+  monthIncome,
+  monthExpense,
+  canWrite,
+  today,
+  userId,
+}: CashbookManagerProps) {
+  const router = useRouter();
+  const [type, setType] = useState<CashTransactionType>("expense");
+  const [category, setCategory] = useState(EXPENSE_CATEGORIES[0]);
+  const [amount, setAmount] = useState("");
+  const [transactionDate, setTransactionDate] = useState(today);
+  const [description, setDescription] = useState("");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [filterType, setFilterType] = useState<"all" | CashTransactionType>("all");
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+
+  const categories = type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const filteredTransactions = filterType === "all"
+    ? transactions
+    : transactions.filter((item) => item.type === filterType);
+
+  function handleTypeChange(nextType: CashTransactionType) {
+    setType(nextType);
+    setCategory(nextType === "income" ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0]);
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    if (file && file.size > 5 * 1024 * 1024) {
+      setErrorMessage("Ukuran foto bukti maksimal 5 MB.");
+      event.target.value = "";
+      setReceiptFile(null);
+      return;
+    }
+    setErrorMessage("");
+    setReceiptFile(file);
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    const amountInRupiah = Number(amount);
+    if (!Number.isSafeInteger(amountInRupiah) || amountInRupiah < 1) {
+      setErrorMessage("Masukkan nominal dalam rupiah, minimal Rp1.");
+      return;
+    }
+    if (!transactionDate) {
+      setErrorMessage("Pilih tanggal transaksi.");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const supabase = createClient();
+      let receiptPath: string | null = null;
+
+      if (receiptFile) {
+        const ext = receiptFile.name.split(".").pop()?.toLowerCase() || "jpg";
+        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const storagePath = `${communityId}/${fileName}`;
+        const { error: uploadError } = await supabase.storage
+          .from("cash-receipts")
+          .upload(storagePath, receiptFile, { upsert: false });
+
+        if (uploadError) {
+          setErrorMessage("Bukti transaksi gagal diunggah. Coba lagi tanpa lampiran atau perkecil ukuran file.");
+          return;
+        }
+        receiptPath = storagePath;
+      }
+
+      const { error } = await supabase.from("cash_transactions").insert({
+        community_id: communityId,
+        type,
+        category,
+        amount: amountInRupiah,
+        transaction_date: transactionDate,
+        description: description.trim(),
+        receipt_path: receiptPath,
+        created_by: userId,
+      });
+
+      if (error) {
+        setErrorMessage("Transaksi kas belum berhasil disimpan. Coba lagi.");
+        return;
+      }
+
+      setAmount("");
+      setDescription("");
+      setReceiptFile(null);
+      setSuccessMessage("Transaksi kas berhasil dicatat.");
+      router.refresh();
+    } catch {
+      setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleDelete(item: CashTransactionRecord) {
+    if (!window.confirm(`Hapus catatan kas "${item.category}" (${formatCurrency(item.amount)})?`)) return;
+    setErrorMessage("");
+    setSuccessMessage("");
+    setDeletingId(item.id);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("cash_transactions")
+        .delete()
+        .eq("community_id", communityId)
+        .eq("id", item.id);
+
+      if (error) {
+        setErrorMessage("Catatan kas belum berhasil dihapus. Coba lagi.");
+        return;
+      }
+
+      if (item.receiptPath) {
+        await supabase.storage.from("cash-receipts").remove([item.receiptPath]);
+      }
+
+      setSuccessMessage("Catatan kas berhasil dihapus.");
+      router.refresh();
+    } catch {
+      setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  return (
+    <div className="mt-8 space-y-8">
+      {/* Print header (visible only when printing/saving as PDF) */}
+      <div className="hidden print:block">
+        <p className="text-xs font-semibold uppercase tracking-wider">{communityName}</p>
+        <h2 className="mt-1 text-xl font-bold">Laporan Kas Komunitas – {monthLabel}</h2>
+      </div>
+
+      {/* Summary Cards */}
+      <section className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <p className="text-xs font-medium text-muted-foreground">Saldo Kas Saat Ini</p>
+          <p className={`mt-2 text-2xl font-bold ${totalBalance < 0 ? "text-destructive" : "text-foreground"}`}>
+            {formatCurrency(totalBalance)}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">Akumulasi seluruh waktu</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <p className="text-xs font-medium text-muted-foreground">Pemasukan ({monthLabel})</p>
+          <p className="mt-2 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+            + {formatCurrency(monthIncome)}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <p className="text-xs font-medium text-muted-foreground">Pengeluaran ({monthLabel})</p>
+          <p className="mt-2 text-2xl font-bold text-rose-700 dark:text-rose-300">
+            − {formatCurrency(monthExpense)}
+          </p>
+        </div>
+      </section>
+
+      {/* Month filter + Print PDF button */}
+      <section className="flex flex-wrap items-end justify-between gap-4 print:hidden">
+        <form className="flex flex-wrap items-end gap-3" method="get">
+          <label className="grid gap-1.5 text-sm font-medium">
+            Bulan
+            <input
+              className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
+              defaultValue={selectedMonth}
+              name="month"
+              type="month"
+            />
+          </label>
+          <button
+            className="h-10 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/85"
+            type="submit"
+          >
+            Tampilkan
+          </button>
+        </form>
+
+        <button
+          className="h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium transition hover:bg-muted"
+          onClick={() => window.print()}
+          type="button"
+        >
+          Cetak / Simpan PDF
+        </button>
+      </section>
+
+      {/* Form Catat Transaksi */}
+      {canWrite && (
+        <form className="rounded-2xl border border-border bg-card p-5 sm:p-6 print:hidden" onSubmit={handleSubmit}>
+          <h2 className="font-semibold">Catat transaksi kas</h2>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${type === "expense" ? "bg-rose-600 text-white" : "border border-border hover:bg-muted"}`}
+              onClick={() => handleTypeChange("expense")}
+              type="button"
+            >
+              Pengeluaran
+            </button>
+            <button
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${type === "income" ? "bg-emerald-600 text-white" : "border border-border hover:bg-muted"}`}
+              onClick={() => handleTypeChange("income")}
+              type="button"
+            >
+              Pemasukan
+            </button>
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-2 text-sm font-medium">
+              Kategori
+              <select
+                className="h-11 rounded-xl border border-input bg-background px-3"
+                disabled={isSaving}
+                onChange={(event) => setCategory(event.target.value)}
+                value={category}
+              >
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium">
+              Nominal (rupiah)
+              <input
+                className="h-11 rounded-xl border border-input bg-background px-3"
+                disabled={isSaving}
+                min={1}
+                onChange={(event) => setAmount(event.target.value)}
+                required
+                step={1}
+                type="number"
+                value={amount}
+              />
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium">
+              Tanggal transaksi
+              <input
+                className="h-11 rounded-xl border border-input bg-background px-3"
+                disabled={isSaving}
+                onChange={(event) => setTransactionDate(event.target.value)}
+                required
+                type="date"
+                value={transactionDate}
+              />
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium">
+              Keterangan <span className="font-normal text-muted-foreground">(opsional)</span>
+              <input
+                className="h-11 rounded-xl border border-input bg-background px-3"
+                disabled={isSaving}
+                maxLength={200}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Misal: Honor Coach Budi"
+                value={description}
+              />
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium sm:col-span-2">
+              Bukti / Struk <span className="font-normal text-muted-foreground">(opsional, maks. 5 MB)</span>
+              <input
+                accept="image/*,application/pdf"
+                className="block w-full text-sm text-muted-foreground file:mr-4 file:rounded-lg file:border-0 file:bg-muted file:px-4 file:py-2 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted/80"
+                disabled={isSaving}
+                onChange={handleFileChange}
+                type="file"
+              />
+            </label>
+          </div>
+
+          <button
+            className="mt-5 h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={isSaving}
+            type="submit"
+          >
+            {isSaving ? "Menyimpan…" : "Simpan transaksi"}
+          </button>
+        </form>
+      )}
+
+      {errorMessage && (
+        <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive print:hidden">
+          {errorMessage}
+        </p>
+      )}
+      {successMessage && (
+        <p aria-live="polite" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100 print:hidden">
+          {successMessage}
+        </p>
+      )}
+
+      {/* Transaction List */}
+      <section aria-labelledby="cashbook-list-heading">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold" id="cashbook-list-heading">
+              Riwayat Transaksi – {monthLabel}
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{filteredTransactions.length} transaksi</p>
+          </div>
+
+          <div className="flex gap-1.5 print:hidden">
+            {(["all", "income", "expense"] as const).map((opt) => (
+              <button
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${filterType === opt ? "bg-primary text-primary-foreground" : "border border-border hover:bg-muted"}`}
+                key={opt}
+                onClick={() => setFilterType(opt)}
+                type="button"
+              >
+                {opt === "all" ? "Semua" : opt === "income" ? "Pemasukan" : "Pengeluaran"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {filteredTransactions.length > 0 ? (
+          <div className="mt-4 space-y-3">
+            {filteredTransactions.map((item) => (
+              <article
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5"
+                key={item.id}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        item.type === "income"
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                          : "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
+                      }`}
+                    >
+                      {item.type === "income" ? "Pemasukan" : "Pengeluaran"}
+                    </span>
+                    <span className="text-xs text-muted-foreground">{formatDate(item.transactionDate)}</span>
+                    {item.invoiceId && (
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                        Otomatis dari Iuran
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-1.5 font-semibold">{item.category}</h3>
+                  {item.description && (
+                    <p className="mt-0.5 text-sm text-muted-foreground">{item.description}</p>
+                  )}
+                  {item.receiptUrl && (
+                    <a
+                      className="mt-2 inline-block text-xs font-medium text-primary underline print:hidden"
+                      href={item.receiptUrl}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      Lihat bukti transaksi
+                    </a>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-4">
+                  <p
+                    className={`text-lg font-bold ${
+                      item.type === "income"
+                        ? "text-emerald-700 dark:text-emerald-300"
+                        : "text-rose-700 dark:text-rose-300"
+                    }`}
+                  >
+                    {item.type === "income" ? "+" : "−"} {formatCurrency(item.amount)}
+                  </p>
+                  {canWrite && (
+                    <button
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-60 print:hidden"
+                      disabled={deletingId === item.id}
+                      onClick={() => handleDelete(item)}
+                      type="button"
+                    >
+                      Hapus
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-4 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+            <p className="font-medium">Belum ada transaksi di bulan ini</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Catat pemasukan atau pengeluaran, atau tandai tagihan lunas di menu Iuran.
+            </p>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

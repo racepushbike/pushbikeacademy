@@ -127,6 +127,7 @@ async function CommunityContent({
 
   if (isAdmin) {
     operationLinks.push(
+      { href: `${route}/cashbook`, title: "Kas Komunitas", description: "Catat pemasukan, pengeluaran, saldo kas, dan cetak laporan PDF.", icon: WalletCards, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
       { href: `${route}/settings`, title: "Pengaturan komunitas", description: "Ubah nama, logo, kontak, dan lokasi latihan.", icon: UsersRound, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
       { href: `${route}/subscription`, title: "Paket", description: "Lihat batas paket dan minta perubahan langganan.", icon: WalletCards, iconStyle: "bg-[#fbf4df] text-[#a78333] dark:bg-[#332a17] dark:text-[#ebc367]" },
     );

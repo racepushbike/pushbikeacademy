@@ -158,7 +158,8 @@ export function InvoiceManager({
     setSuccessMessage("");
     setUpdatingId(invoice.id);
     try {
-      const { error } = await createClient()
+      const supabase = createClient();
+      const { error } = await supabase
         .from("invoices")
         .update({
           status,
@@ -170,6 +171,28 @@ export function InvoiceManager({
       if (error) {
         setErrorMessage("Status tagihan belum berhasil diubah. Coba lagi.");
         return;
+      }
+
+      // Sinkronkan ke buku kas komunitas (best-effort)
+      if (status === "paid") {
+        await supabase.from("cash_transactions").upsert(
+          {
+            community_id: communityId,
+            type: "income",
+            category: "Iuran / Pendaftaran",
+            amount: invoice.amount,
+            transaction_date: today,
+            description: `${invoice.title} – ${invoice.studentName}`,
+            invoice_id: invoice.id,
+          },
+          { onConflict: "invoice_id" },
+        );
+      } else {
+        await supabase
+          .from("cash_transactions")
+          .delete()
+          .eq("community_id", communityId)
+          .eq("invoice_id", invoice.id);
       }
 
       setSuccessMessage("Status tagihan berhasil diperbarui.");
